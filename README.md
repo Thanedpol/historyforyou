@@ -13,6 +13,17 @@
 | เอเชียใต้ (8) | `data/countries/sas.js` | ครบ |
 | เอเชียกลาง, ตะวันออกกลาง, ยุโรป, แอฟริกา, อเมริกา, โอเชียเนีย | ยังไม่มี | รอบถัดไป |
 
+## ลิงก์
+
+- เว็บ: https://thanedpol.github.io/historyforyou/
+- โค้ด: https://github.com/Thanedpol/historyforyou
+- ลิงก์ตรงเข้าหน้าต่าง ๆ: `#j=c:TH` (หน้าประเทศไทย), `#j=thai` (เส้นทางไทยในกระแสโลก), `#v=map` (แผนที่)
+
+### เปิด GitHub Pages
+
+Settings → Pages → Source: **Deploy from a branch** → Branch: `main` / `/ (root)` → Save แล้วรอราว 1–2 นาที
+GitHub Pages เสิร์ฟได้เฉพาะไฟล์ static: หน้าเว็บใช้ได้ครบทุกฟีเจอร์ แต่ `server.js` และ `/api/*` ต้อง deploy แยก (เช่น Render, Railway, Fly.io)
+
 ## วิธีรัน
 
 **แบบที่ 1: ดับเบิลคลิก `index.html`** ใช้งานได้ทันที ไม่ต้องมีเซิร์ฟเวอร์
