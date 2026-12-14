@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ลำดับกาล — ประวัติศาสตร์โลก ทั้งเก่าและใหม่</title>
+  <meta name="claude:search" content="แพลตฟอร์มเส้นเวลาประวัติศาสตร์โลกภาษาไทย รวมเหตุการณ์สำคัญตั้งแต่อักษรรูปลิ่มถึงยุค AI ผู้ใช้เลือกเส้นทางสำเร็จรูป กรองตามยุค ภูมิภาค และหัวข้อ แล้วเก็บเหตุการณ์เป็น Journey ของตัวเอง หน้าตาแบบหนังสือโทนกระดาษ มีเส้นเวลาตรงกลางและแผงรายละเอียดด้านขวา คล้าย timeline explorer หรือแอตลาสประวัติศาสตร์">
+  <meta name="description" content="แพลตฟอร์มรวมประวัติศาสตร์โลก เลือกเส้นทางสำเร็จรูปหรือสร้าง Journey ของคุณเอง ดูเหตุและผลของเหตุการณ์สำคัญตั้งแต่ยุคโบราณถึงปัจจุบัน">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- ข้อความไทย/อังกฤษ: Anuphan · ตัวเลข: Kanit (โหลดเฉพาะ 0-9 ด้วย text=) -->
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&text=0123456789&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#" data-action="home">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">ลำดับกาล</span>
+      <span class="brand-tag">ประวัติศาสตร์โลก ทั้งเก่าและใหม่</span>
+    </a>
+    <label class="search">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4 4"/></svg>
+      <input id="q" type="search" autocomplete="off" placeholder="ค้นหาเหตุการณ์ บุคคล สถานที่ หรือปี" aria-label="ค้นหาเหตุการณ์">
+      <kbd aria-hidden="true">/</kbd>
+    </label>
+    <div class="seg" role="group" aria-label="ระบบศักราช">
+      <button type="button" data-cal="ce">ค.ศ.</button>
+      <button type="button" data-cal="be">พ.ศ.</button>
+    </div>
+  </header>
+
+  <nav class="journeys" id="journeys" aria-label="เส้นทางประวัติศาสตร์"></nav>
+  <div class="eras" id="eras" role="group" aria-label="กรองตามยุค"></div>
+
+  <main class="layout">
+    <aside class="filters" id="filters" aria-label="ตัวกรอง"></aside>
+    <section class="list" id="list" aria-label="เส้นเวลา"></section>
+    <article class="detail" id="detail" aria-live="polite"></article>
+  </main>
+
+  <script src="data/events.js"></script>
+  <script src="data/world.js"></script>
+  <script src="data/borders.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="data/countries/sea.js"></script>
+  <script src="data/countries/eas.js"></script>
+  <script src="data/countries/sas.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
