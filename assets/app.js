@@ -394,7 +394,7 @@
   }
 
   function metaParts(e) {
-    if (e.ruler) return [e.ruler.state + (e.ruler.office ? ' คนที่ ' : ' องค์ที่ ') + e.ruler.n + (e.ruler.office ? '' : ' จาก ' + e.ruler.total), reignYears(e)].filter(Boolean);
+    if (e.ruler) return [e.ruler.sel ? e.ruler.state : e.ruler.state + (e.ruler.office ? ' คนที่ ' : ' องค์ที่ ') + e.ruler.n + (e.ruler.office ? '' : ' จาก ' + e.ruler.total), reignYears(e)].filter(Boolean);
     if (e.kind === 'ruler') return [KIND_LABEL.ruler, placeText(e)];
     if (e.kind) return [KIND_LABEL[e.kind], placeText(e)];
     return [placeText(e), e.themes.map((t) => D.themes[t]).join(', ')];
@@ -1126,15 +1126,16 @@
       const r = e.ruler;
       const o = !!r.office;
       if (r.pers) rows.push([o ? 'ชื่อเดิม' : 'พระนามเดิม', esc(r.pers + (r.zh ? ' ' + r.zh : ''))]);
-      rows.push([o ? 'ตำแหน่ง' : 'ราชวงศ์หรือแคว้น', esc(r.state + (o ? ', คนที่ ' + r.n : ', องค์ที่ ' + r.n + ' จาก ' + r.total))]);
+      rows.push([o ? 'ตำแหน่ง' : 'ราชวงศ์หรือแคว้น', esc(r.sel ? r.state : r.state + (o ? ', คนที่ ' + r.n : ', องค์ที่ ' + r.n + ' จาก ' + r.total))]);
       if (reignYears(e)) rows.push(['ระยะเวลา', esc(reignYears(e))]);
       if (r.rel) rows.push([o ? 'ที่มา' : 'การสืบราชย์', esc(r.rel)]);
       const life = lifeText(r);
       if (life) rows.push([o ? 'ชีวิต' : 'พระชนม์ชีพ', esc(life)]);
       const sib = e.links.map((id) => BY_ID.get(id)).filter((x) => x && x.ruler && x.ruler.state === r.state);
       const prev = sib.find((x) => x.ruler.n < r.n), next = sib.find((x) => x.ruler.n > r.n);
-      if (prev) rows.push([o ? 'คนก่อนหน้า' : 'องค์ก่อนหน้า', link(prev.title, 'goto', `data-id="${prev.id}"`)]);
-      if (next) rows.push([o ? 'คนถัดไป' : 'องค์ถัดไป', link(next.title, 'goto', `data-id="${next.id}"`)]);
+      const inList = r.sel ? 'ในรายการ' : '';
+      if (prev) rows.push([(o ? 'คนก่อนหน้า' : 'องค์ก่อนหน้า') + inList, link(prev.title, 'goto', `data-id="${prev.id}"`)]);
+      if (next) rows.push([(o ? 'คนถัดไป' : 'องค์ถัดไป') + inList, link(next.title, 'goto', `data-id="${next.id}"`)]);
     } else if (e.kind) {
       rows.push(['ประเภท', link(KIND_LABEL[e.kind], 'only', `data-key="kinds" data-id="${e.kind}"`)]);
     }
