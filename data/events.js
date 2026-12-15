@@ -489,27 +489,27 @@
   const journeys = [
     {
       id: 'thai', name: 'ไทยในกระแสโลก',
-      desc: 'จาก Khmer Angkor ถึงวิกฤตต้มยำกุ้ง ดูว่าดินแดนไทยรับและตอบโต้แรงจากโลกภายนอกอย่างไร',
+      desc: 'ดินแดนไทยรับและตอบโต้แรงจากโลกภายนอก ตั้งแต่ยุค Khmer Angkor ถึงวิกฤตต้มยำกุ้ง',
       ids: ['khmer', 'sukhothai', 'ayutthaya', 'zhenghe', 'columbus', 'narai', 'ayutthayafall', 'rattanakosin', 'bowring', 'slavery', 'ww1', 'siam1932', 'un', 'asean', 'tomyum']
     },
     {
       id: 'knowledge', name: 'เส้นทางของความรู้',
-      desc: 'มนุษย์บันทึก ส่งต่อ และขยายความรู้อย่างไร ตั้งแต่แผ่นดินเหนียวจนถึง AI',
+      desc: 'วิธีที่มนุษย์บันทึก ส่งต่อ และขยายความรู้ ตั้งแต่แผ่นดินเหนียวถึงโมเดลภาษา',
       ids: ['cuneiform', 'paper', 'movabletype', 'gutenberg', 'copernicus', 'newton', 'darwin', 'www', 'genome', 'ai']
     },
     {
       id: 'empires', name: 'อาณาจักรรุ่งและร่วง',
-      desc: 'จักรวรรดิใหญ่เกิดขึ้นและล่มสลายอย่างไร และทิ้งอะไรไว้ให้โลก',
+      desc: 'จักรวรรดิใหญ่ที่ก่อตัว ขยายอำนาจ และล่มสลาย พร้อมสิ่งที่ทิ้งไว้ให้โลก',
       ids: ['qin', 'augustus', 'romefall', 'mongol', 'constantinople', 'ww1', 'berlin', 'prc']
     },
     {
       id: 'freedom', name: 'เสรีภาพและการปกครอง',
-      desc: 'แนวคิดว่าใครมีสิทธิ์ปกครองใคร เปลี่ยนไปอย่างไรตลอดสี่พันปี',
+      desc: 'ความคิดเรื่องสิทธิ์ในการปกครองที่เปลี่ยนไปตลอดสี่พันปี',
       ids: ['hammurabi', 'athens', 'magnacarta', 'usa', 'french', 'slavery', 'siam1932', 'india', 'africa', 'mandela']
     },
     {
       id: 'connected', name: 'โลกที่เชื่อมถึงกัน',
-      desc: 'การค้า การเดินทาง และโรคระบาด ผูกคนทั้งโลกเข้าด้วยกันอย่างไร',
+      desc: 'การค้า การเดินทาง และโรคระบาดที่ผูกผู้คนทั่วโลกเข้าหากัน',
       ids: ['mongol', 'mansamusa', 'blackdeath', 'zhenghe', 'columbus', 'magellan', 'steam', 'www', 'covid']
     }
   ];

@@ -24,6 +24,13 @@ DATA.events.forEach((e) => {
   if (!e.region) e.region = e.countries.length ? C_BY.get(e.countries[0]).r : 'glb';
 });
 
+// เนื้อหาละเอียดรายประเทศ (ผู้ปกครองทุกพระองค์ ราชวงศ์ สงคราม ฯลฯ) จาก data/full/*.js
+const FULL = {};
+for (const f of fs.readdirSync(path.join(__dirname, 'data', 'full')).filter((n) => n.endsWith('.js') && n !== 'index.js')) {
+  const d = require('./data/full/' + f);
+  FULL[d.code] = d;
+}
+
 const ROOT = __dirname;
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC = new Set(['index.html', 'assets', 'data']);
@@ -109,6 +116,23 @@ function handleApi(url, res) {
     if (!e) return send(res, 404, { error: 'not_found', message: 'ไม่พบเหตุการณ์ ' + id });
     const related = DATA.events.filter((x) => x.id !== e.id && (e.links.includes(x.id) || x.links.includes(e.id)));
     return send(res, 200, { ...e, era: eraOf(e.y).id, related: related.map((r) => ({ id: r.id, y: r.y, title: r.title })) });
+  }
+  /** GET /api/full/CN?kind=ruler&period=tang&q=taizong  ผู้ปกครองและเหตุการณ์ละเอียดของประเทศ */
+  if (resource === 'full' && !id) {
+    return send(res, 200, { items: Object.values(FULL).map((d) => ({ code: d.code, count: d.items.length, kinds: d.kinds, periods: d.periods.map(({ id: pid, name, en, from_, to }) => ({ id: pid, name, en, from: from_, to })) })) });
+  }
+  if (resource === 'full' && id) {
+    const d = FULL[id.toUpperCase()];
+    if (!d) return send(res, 404, { error: 'not_found', message: 'ยังไม่มีเนื้อหาละเอียดของ ' + id });
+    const p = url.searchParams;
+    const kinds = list(p.get('kind'));
+    const periods = list(p.get('period'));
+    const q = (p.get('q') || '').trim().toLowerCase();
+    const items = d.items.filter((e) =>
+      (!kinds.length || kinds.includes(e.kind)) &&
+      (!periods.length || periods.includes(e.period)) &&
+      (!q || [e.title, e.summary, e.aka || '', e.ruler ? e.ruler.pers + ' ' + e.ruler.state : ''].join(' ').toLowerCase().includes(q)));
+    return send(res, 200, { code: d.code, kinds: d.kinds, periods: d.periods, count: items.length, items });
   }
   if (resource === 'journeys' && !id) {
     return send(res, 200, { count: DATA.journeys.length, items: DATA.journeys });
