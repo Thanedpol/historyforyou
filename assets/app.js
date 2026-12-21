@@ -394,7 +394,10 @@
     const r = e.ruler;
     if (r) return [r.sel ? r.state : r.state + (r.office ? ' คนที่ ' : ' องค์ที่ ') + r.n, reignYears(e)].filter(Boolean);
     const what = e.kind ? KIND_LABEL[e.kind] : D.themes[e.themes[0]];
-    return currentCountry() ? [what] : [placeText(e), what];
+    const cc = currentCountry();
+    // ในหน้าประเทศ บอกชื่อประเทศเฉพาะเรื่องที่มีประเทศอื่นเป็นเจ้าของเรื่อง
+    if (cc) return e.countries[0] === cc.code ? [what] : [cName(e.countries[0]), what];
+    return [placeText(e), what];
   }
   // คอลัมน์ปี: ตัวเลขบรรทัดแรก หน่วยบรรทัดสอง ทุกแถวจึงเริ่มที่ขอบเดียวกันและไม่ตัดคำกลางปี
   function yearCell(e) {
