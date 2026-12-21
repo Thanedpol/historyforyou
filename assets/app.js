@@ -1,6 +1,7 @@
-/* ลำดับกาล — แอปฝั่งหน้าเว็บ (Vanilla JS ไม่ต้อง build)
- * state เดียว → render ทั้งหน้าใหม่ทุกครั้งที่มีการเปลี่ยนแปลง
- * สถานะสำคัญถูกเขียนลง URL hash เพื่อแชร์ลิงก์ได้ และ Journey ส่วนตัวเก็บใน localStorage
+/* ลำดับกาล: แอปฝั่งหน้าเว็บ (Vanilla JS ไม่ต้อง build)
+ * state เดียว → render ทั้งหน้าใหม่เมื่อเปลี่ยนหน้า ตัวกรอง หรือศักราช
+ * สถานะอยู่ใน URL hash: เปลี่ยนหน้า = เพิ่มประวัติของเบราว์เซอร์ (ปุ่มย้อนกลับใช้ได้), เปลี่ยนตัวกรอง = แก้ URL เดิม
+ * หน้า: countries (ดัชนีประเทศ, หน้าแรก) | list (เส้นเวลาของโลก ประเทศ เรื่องเล่า Journey ผลค้นหา) | map
  */
 (function () {
   'use strict';
@@ -20,13 +21,14 @@
   const EVENTS = D.events.slice().sort((a, b) => a.y - b.y);
   const BY_ID = new Map(EVENTS.map((e) => [e.id, e]));
   const ERA_BY_ID = new Map(D.eras.map((x) => [x.id, x]));
+  const REGION_IDS = Object.keys(D.regions).filter((r) => r !== 'glb');
   const STORE_KEY = 'lamdabkan:v1';
-  const MOBILE = window.matchMedia('(max-width: 900px)');
+  const MOBILE = window.matchMedia('(max-width: 899px)');
 
   const $ = (s) => document.querySelector(s);
   const el = {
-    q: $('#q'), nav: $('#nav'),
-    filters: $('#filters'), list: $('#list'), detail: $('#detail')
+    q: $('#q'), nav: $('#nav'), search: $('#search'), sres: $('#sres'),
+    layout: $('#layout'), side: $('#side'), list: $('#list'), detail: $('#detail')
   };
 
   /* ---------- storage ---------- */
@@ -41,9 +43,8 @@
   const state = {
     cal: stored.cal === 'be' ? 'be' : 'ce',
     mine: Array.isArray(stored.mine) ? stored.mine.filter((id) => typeof id === 'string') : [],   // ตรวจกับข้อมูลจริงตอนเริ่มหลังโหลดเนื้อหาละเอียด
-    journey: 'all',            // all | <preset id> | mine | shared | c:<รหัสประเทศ>
-    view: 'list',              // list | map
-    cq: '',
+    view: 'countries',         // countries | list | map
+    journey: 'all',            // all | <preset id> | mine | shared | c:<รหัสประเทศ>  (ใช้เมื่อ view = list)
     shared: [],
     eras: new Set(), regions: new Set(), themes: new Set(), kinds: new Set(),
     q: '', sel: null, shareMsg: ''
@@ -67,8 +68,6 @@
     return be > 0 ? pre + 'พ.ศ. ' + be : pre + num(1 - be) + ' ปีก่อน พ.ศ.';
   }
   const primaryYear = (e) => (state.cal === 'ce' ? ceLabel(e) : beLabel(e));
-  // ในคอลัมน์ปี: ให้ "ราว" ขึ้นบรรทัดของตัวเองได้ แต่ตัวเลขกับหน่วยไม่แยกจากกัน
-  const tightYear = (s) => esc(s).replace(/^ราว /, 'ราว\u0001').replace(/ /g, '&nbsp;').replace('\u0001', ' ');
   const secondaryYear = (e) => (state.cal === 'ce' ? beLabel(e) : ceLabel(e));
 
   function yearsBetween(a, b) {
@@ -182,11 +181,14 @@
     pause: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5v9M10.5 3.5v9" stroke-width="2.2"/></svg>'
   };
 
-
   /* ---------- data selection ---------- */
-  function currentPreset() { return D.journeys.find((j) => j.id === state.journey) || null; }
-  function currentCountry() { return state.journey.startsWith('c:') ? C_BY.get(state.journey.slice(2)) || null : null; }
-  const countryEvents = (code) => EVENTS.filter((e) => e.countries.includes(code));
+  const currentPreset = () => D.journeys.find((j) => j.id === state.journey) || null;
+  const currentCountry = () => (state.journey.startsWith('c:') ? C_BY.get(state.journey.slice(2)) || null : null);
+  const EV_BY_C = new Map(COUNTRIES.map((c) => [c.code, []]));
+  EVENTS.forEach((e) => e.countries.forEach((c) => EV_BY_C.get(c).push(e)));
+  // จำนวนและปีของทุกรายการในประเทศ รวมเนื้อหาละเอียดที่ยังไม่ได้โหลด (ปีอยู่ใน data/full/index.js)
+  const totalOf = (code) => EV_BY_C.get(code).length + (FULL_INDEX[code] ? FULL_INDEX[code].n : 0);
+  const yearsOf = (code) => EV_BY_C.get(code).map((e) => e.y).concat((FULL_INDEX[code] && FULL_INDEX[code].y) || []);
 
   function baseEvents() {
     let ids = null;
@@ -195,256 +197,259 @@
     else if (currentPreset()) ids = currentPreset().ids;
     else if (currentCountry()) {
       const code = currentCountry().code;
-      return FULL[code] ? fullList(code) : countryEvents(code);
+      return FULL[code] ? fullList(code) : EV_BY_C.get(code);
     }
-    if (!ids) {
-      // ค้นหาจากหน้าเส้นเวลารวม: รวมรายการละเอียดของประเทศที่โหลดแล้วด้วย
-      const codes = Object.keys(FULL);
-      if (!state.q || !codes.length) return EVENTS;
-      return EVENTS.concat(...codes.map((c) => FULL[c].items)).sort(byYear);
-    }
+    if (!ids) return state.q ? searchPool() : EVENTS;
     return ids.map((id) => BY_ID.get(id)).filter(Boolean).sort(byYear);
   }
+  // ค้นหา: เส้นเวลาโลกรวมกับรายการละเอียดของทุกประเทศที่โหลดแล้ว
+  const searchPool = () => EVENTS.concat(...Object.keys(FULL).map((c) => FULL[c].items)).sort(byYear);
+  const hit = (e, q) => q.split(/\s+/).every((w) => HAY.get(e.id).includes(w));
 
   function matches(e, skip) {
     if (skip !== 'era' && state.eras.size && !state.eras.has(eraOf(e.y).id)) return false;
     if (skip !== 'region' && state.regions.size && !state.regions.has(e.region)) return false;
     if (skip !== 'theme' && state.themes.size && !e.themes.some((t) => state.themes.has(t))) return false;
     if (skip !== 'kind' && state.kinds.size && !state.kinds.has(kindOf(e))) return false;
-    if (state.q && !HAY.get(e.id).includes(state.q)) return false;
-    return true;
+    return !state.q || hit(e, state.q);
   }
+  const visibleEvents = () => baseEvents().filter((e) => matches(e));
+  const facetCount = () => state.eras.size + state.regions.size + state.themes.size + state.kinds.size;
+  const clearFacets = () => ['eras', 'regions', 'themes', 'kinds'].forEach((k) => state[k].clear());
 
-  function visibleEvents() { return baseEvents().filter((e) => matches(e)); }
-  const filterCount = () => state.eras.size + state.regions.size + state.themes.size + state.kinds.size + (state.q ? 1 : 0);
-
-  function ensureSelection(items) {
-    if (!items.some((e) => e.id === state.sel)) state.sel = items.length ? items[0].id : null;
-  }
-
-  /* ---------- render: เมนูหลัก (เส้นเวลา / แผนที่ / Journey ของฉัน) ---------- */
+  /* ---------- render: เมนูหลัก ---------- */
+  const firstStory = D.journeys[0].id;
   function currentTab() {
-    if (state.view === 'map') return 'map';
-    return state.journey === 'mine' || state.journey === 'shared' ? 'mine' : 'list';
+    if (state.view !== 'list') return state.view;
+    if (state.journey === 'mine' || state.journey === 'shared') return 'mine';
+    if (currentCountry()) return 'countries';
+    return currentPreset() ? 'stories' : 'world';
   }
   function renderNav() {
     const tab = currentTab();
-    const item = (id, label, extra) =>
-      `<button type="button" class="nav-item" data-action="tab" data-id="${id}" aria-current="${tab === id ? 'page' : 'false'}">${label}${extra || ''}</button>`;
+    const item = (id, label, href, extra) =>
+      `<a class="nav-item" href="${href}" data-action="tab" data-id="${id}" ${tab === id ? 'aria-current="page"' : ''}>${label}${extra || ''}</a>`;
     el.nav.innerHTML =
-      item('list', 'เส้นเวลา') +
-      item('map', 'แผนที่') +
-      item('mine', 'Journey ของฉัน', state.mine.length ? `<span class="nav-n">${state.mine.length}</span>` : '');
+      item('countries', 'ประเทศ', '#') +
+      item('world', 'เส้นเวลา<span class="wide">โลก</span>', '#v=world') +
+      item('stories', 'เรื่องเล่า', '#j=' + firstStory) +
+      item('map', 'แผนที่', '#v=map') +
+      item('mine', 'Journey<span class="wide"> ของฉัน</span>', '#j=mine', `<span class="nav-n">${state.mine.length || ''}</span>`);
   }
 
-  /* ---------- render: ตัวกรองด้านซ้าย เรียงตามลำดับการตัดสินใจ ---------- */
-  function countryCounts() {
+  /* ---------- render: คอลัมน์ซ้าย = สารบัญของหน้า แล้วตามด้วยตัวกรอง ---------- */
+  function jumpGroup(title, rows) {
+    return `<nav class="s-group s-jumps" aria-label="${title}"><h2>${title}</h2>${rows.map((r) =>
+      `<button type="button" class="s-row" data-action="jump" data-id="${r.id}"><span>${esc(r.name)}</span><span class="n">${num(r.n)}</span></button>`).join('')}</nav>`;
+  }
+  function facetGroup(key, title, entries, countFn) {
+    const set = state[key];
+    const rows = entries.map(([k, label]) => [k, label, countFn(k)]).filter(([k, , n]) => n || set.has(k));
+    if (rows.length < 2 && !set.size) return '';
+    return `<div class="s-group" role="group" aria-label="${title}"><h2>${title}</h2>${rows.map(([k, label, n]) =>
+      `<button type="button" class="s-row s-check" role="checkbox" aria-checked="${set.has(k)}" data-action="facet" data-key="${key}" data-id="${k}">
+        <span class="s-box" aria-hidden="true"></span><span>${esc(label)}</span><span class="n">${num(n)}</span></button>`).join('')}</div>`;
+  }
+  const tally = (items, keyFn) => {
     const m = new Map();
-    EVENTS.forEach((e) => { if (matches(e)) e.countries.forEach((c) => m.set(c, (m.get(c) || 0) + 1)); });
+    items.forEach((e) => [].concat(keyFn(e)).forEach((k) => m.set(k, (m.get(k) || 0) + 1)));
     return m;
+  };
+
+  // กลุ่มของเส้นเวลา: ยุคของประเทศนั้นเอง (ถ้ามีเนื้อหาละเอียด) หรือยุคสากล 5 ยุค
+  function groupsOf(items) {
+    const F = countryFull();
+    const defs = F && F.periods.length
+      ? F.periods.map((p) => { const it = BY_ID.get(p.item); return { id: p.id, name: p.name, range: it ? primaryYear(it) : '' }; })
+      : D.eras.map((x) => ({ id: x.id, name: x.name, range: eraRange(x) }));
+    const key = F && F.periods.length ? (e) => periodOf(e, F) : (e) => eraOf(e.y).id;
+    const by = new Map(defs.map((d) => [d.id, []]));
+    items.forEach((e) => by.get(key(e)).push(e));
+    return defs.map((d) => Object.assign(d, { items: by.get(d.id) })).filter((d) => d.items.length);
+  }
+  function eraRange(x) {
+    if (state.cal === 'ce') return x.range;
+    if (x.from < -9999) return 'ก่อน พ.ศ. ' + (x.to + 544);
+    return 'พ.ศ. ' + (x.from + 543) + '–' + (x.to > 9999 ? 'ปัจจุบัน' : x.to + 543);
   }
 
-  function initFilters() {
-    el.filters.innerHTML = `<div id="fstory"></div>
-      <div class="f-group"><h2 class="f-title"><label for="cq">ประเทศ</label><span id="cclear"></span></h2>
-        <input id="cq" class="f-search" type="search" autocomplete="off" placeholder="ชื่อประเทศ ภาษาไทยหรืออังกฤษ">
-        <div id="cres" class="cres"></div></div>
-      <div id="fdyn"></div>`;
-    el.cq = $('#cq'); el.cres = $('#cres'); el.fdyn = $('#fdyn'); el.fstory = $('#fstory'); el.cclear = $('#cclear');
-    el.cq.addEventListener('input', () => { state.cq = el.cq.value.trim().toLowerCase(); renderCountryResults(); });
-    el.cq.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Enter') { const first = el.cres.querySelector('[data-action="country"]'); if (first) first.click(); }
-    });
-  }
-
-  function optHTML({ action, key, id, label, sub, n, on, radio }) {
-    return `<button type="button" class="f-opt${radio ? ' is-radio' : ''}" data-action="${action}" ${key ? `data-key="${key}"` : ''} data-id="${id}" aria-pressed="${on}" data-zero="${n === 0}">
-      <span class="f-box" aria-hidden="true"></span><span class="f-label">${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="n">${n}</span></button>`;
-  }
-
-  function renderCountryResults() {
-    const counts = countryCounts();
-    const q = state.cq;
-    const cc = currentCountry();
-    let list = COUNTRIES.filter((c) => !q || c.th.toLowerCase().includes(q) || c.en.toLowerCase().includes(q) || c.code.toLowerCase() === q);
-    const total = (c) => (counts.get(c.code) || 0) + (FULL_INDEX[c.code] ? FULL_INDEX[c.code].n : 0);
-    list.sort((a, b) => total(b) - total(a) || a.th.localeCompare(b.th, 'th'));
-    list = list.slice(0, q ? 8 : 5);
-    if (cc && !q && !list.includes(cc)) list = [cc, ...list.slice(0, 4)];
-    el.cclear.innerHTML = cc ? '<button type="button" class="link-btn" data-action="journey" data-id="all">ล้าง</button>' : '';
-    el.cres.innerHTML = list.length
-      ? list.map((c) => optHTML({ action: 'country', id: c.code, label: c.th, sub: c.en, n: (counts.get(c.code) || 0) + (FULL_INDEX[c.code] ? FULL_INDEX[c.code].n : 0), on: !!cc && cc.code === c.code, radio: true })).join('')
-      : '<p class="cres-note">ไม่พบประเทศชื่อนี้</p>';
-  }
-
-  function renderFilters() {
-    const scopeAll = state.journey === 'all';
-    el.fstory.innerHTML = `<div class="f-group"><h2 class="f-title">เรื่องเล่า</h2>${
-      optHTML({ action: 'journey', id: 'all', label: 'ทุกเหตุการณ์', n: EVENTS.length, on: scopeAll, radio: true }) +
-      D.journeys.map((j) => optHTML({ action: 'journey', id: j.id, label: j.name, n: j.ids.length, on: state.journey === j.id, radio: true })).join('')
-    }</div>`;
-    renderCountryResults();
-    const base = baseEvents();
-    const group = (key, title, entries, countFn) => {
-      const set = state[key];
-      return `<div class="f-group"><h2 class="f-title">${title}${set.size ? `<button type="button" class="link-btn" data-action="clear-facet" data-key="${key}">ล้าง</button>` : ''}</h2>${
-        entries.map(([k, label, sub]) => optHTML({ action: 'facet', key, id: k, label, sub, n: countFn(k), on: set.has(k) })).join('')}</div>`;
-    };
-    const eBase = base.filter((e) => matches(e, 'era'));
-    const rBase = base.filter((e) => matches(e, 'region'));
-    const tBase = base.filter((e) => matches(e, 'theme'));
-    let kindsHTML = '';
-    if (countryFull()) {
-      const kBase = base.filter((e) => matches(e, 'kind'));
-      const kc = new Map();
-      kBase.forEach((e) => kc.set(kindOf(e), (kc.get(kindOf(e)) || 0) + 1));
-      const present = KIND_ORDER.filter((k) => base.some((e) => kindOf(e) === k));
-      kindsHTML = group('kinds', 'ประเภท', present.map((k) => [k, KIND_LABEL[k]]), (k) => kc.get(k) || 0);
+  function renderSide(groups, total) {
+    let html = '';
+    if (state.view === 'countries') {
+      html = jumpGroup('ภูมิภาค', REGION_IDS.map((r) => ({ id: r, name: D.regions[r], n: COUNTRIES.filter((c) => c.r === r).length })));
+    } else if (state.view === 'list' && baseEvents().length) {
+      if (currentPreset()) {
+        html += `<nav class="s-group" aria-label="เรื่องเล่า"><h2>เรื่องเล่า</h2>${D.journeys.map((j) =>
+          `<a class="s-row" href="#j=${j.id}" data-action="journey" data-id="${j.id}" ${j.id === state.journey ? 'aria-current="page"' : ''}><span>${esc(j.name)}</span><span class="n">${j.ids.length}</span></a>`).join('')}</nav>`;
+      }
+      if (groups.length) html += jumpGroup('ยุค', groups.map((g) => ({ id: g.id, name: g.name, n: g.items.length })));
+      if (!currentPreset()) {
+        const base = baseEvents();
+        const F = countryFull();
+        if (F) {
+          const kc = tally(base.filter((e) => matches(e, 'kind')), kindOf);
+          html += facetGroup('kinds', 'ประเภท', KIND_ORDER.map((k) => [k, KIND_LABEL[k]]), (k) => kc.get(k) || 0);
+        }
+        if (!currentCountry()) {
+          const rc = tally(base.filter((e) => matches(e, 'region')), (e) => e.region);
+          html += facetGroup('regions', 'ภูมิภาค', Object.entries(D.regions), (k) => rc.get(k) || 0);
+        }
+        if (!F) {
+          const tc = tally(base.filter((e) => matches(e, 'theme')), (e) => e.themes);
+          html += facetGroup('themes', 'หัวข้อ', Object.entries(D.themes), (k) => tc.get(k) || 0);
+        }
+      }
     }
-    el.fdyn.innerHTML = kindsHTML +
-      group('eras', 'ยุค', D.eras.map((x) => [x.id, x.name, x.range]), (k) => eBase.filter((e) => eraOf(e.y).id === k).length) +
-      group('regions', 'ภูมิภาค', Object.entries(D.regions), (k) => rBase.filter((e) => e.region === k).length) +
-      group('themes', 'หัวข้อ', Object.entries(D.themes), (k) => tBase.filter((e) => e.themes.includes(k)).length);
+    el.side.innerHTML = `<div class="side-head"><h2>ตัวกรอง</h2><button type="button" class="btn" data-action="toggle-filters">ปิด</button></div>
+      <div class="side-body">${html}</div>
+      <div class="side-foot"><button type="button" class="btn" data-action="clear-facets" ${facetCount() ? '' : 'disabled'}>ล้างตัวกรอง</button><button type="button" class="btn btn-primary" data-action="toggle-filters">ดู ${num(total)} รายการ</button></div>`;
   }
 
-  /* ---------- render: list ---------- */
-  function spanYears(items) {
-    return items.length < 2 ? 0 : yearsBetween(items[0], items[items.length - 1]);
+  /* ---------- render: หน้าแรก ดัชนีประเทศ แต่ละแถวมีแถบแสดงว่ามีเรื่องราวในช่วงเวลาใดบ้าง ---------- */
+  // แกนเวลาแบบแบ่งช่วง: ให้พื้นที่กับช่วงที่มีบันทึกหนาแน่นมากกว่า
+  const AXIS = [[-3000, 0], [1, 24], [1000, 42], [1500, 58], [1800, 76], [1900, 88], [2030, 100]];
+  function axisPos(y) {
+    if (y <= AXIS[0][0]) return 0;
+    for (let i = 1; i < AXIS.length; i++) {
+      const [a, pa] = AXIS[i - 1], [b, pb] = AXIS[i];
+      if (y <= b) return pa + ((y - a) / (b - a)) * (pb - pa);
+    }
+    return 100;
+  }
+  const BINS = 100;
+  function stripSVG(code) {
+    const bins = new Array(BINS).fill(0);
+    yearsOf(code).forEach((y) => { bins[Math.min(BINS - 1, Math.floor(axisPos(y) * BINS / 100))]++; });
+    const bars = bins.map((n, i) => { if (!n) return ''; const h = n > 15 ? 20 : n > 5 ? 15 : n > 1 ? 11 : 7; return `<rect x="${i * 10 + 1}" y="${20 - h}" width="8" height="${h}"/>`; }).join('');
+    return `<svg class="strip" viewBox="0 0 1000 20" preserveAspectRatio="none" aria-hidden="true">${bars}</svg>`;
+  }
+  const axisText = (y) => (y < 0 ? (state.cal === 'ce' ? num(-y) + ' ปีก่อน ค.ศ.' : num(-y - 543) + ' ปีก่อน พ.ศ.') : (y === 1 ? (state.cal === 'ce' ? 'ค.ศ. ' : 'พ.ศ. ') : '') + (state.cal === 'ce' ? y : y + 543));
+  function renderCountries() {
+    const axis = AXIS.slice(0, -1).map(([y, p]) => `<span style="left:${p}%">${axisText(y)}</span>`).join('');
+    let html = `<header class="intro"><h1>ประวัติศาสตร์ ${COUNTRIES.length} ประเทศ</h1>
+      <p class="intro-sub">แถบในแต่ละแถวคือช่วงเวลาที่มีเรื่องให้อ่าน ยิ่งสูงยิ่งมีมาก</p></header>${barHTML('ไปที่ภูมิภาค', REGION_IDS.map((r) => [r, D.regions[r]]), '')}`;
+    REGION_IDS.forEach((r) => {
+      const cs = COUNTRIES.filter((c) => c.r === r).sort((a, b) => a.th.localeCompare(b.th, 'th'));
+      html += `<section class="ct" data-group="${r}"><div class="ct-head ct-grid"><h2>${D.regions[r]}</h2><span class="ct-cap">เมืองหลวง</span><span class="ct-axis" aria-hidden="true">${axis}</span><span class="ct-n">รายการ</span></div>
+        <ul>${cs.map((c) => `<li><a class="ct-row ct-grid" href="#j=c:${c.code}" data-action="country" data-id="${c.code}">
+          <span class="ct-name">${esc(c.th)}<small>${esc(c.en)}</small></span><span class="ct-cap">${esc(c.cap ? c.cap[0] : '')}</span>${stripSVG(c.code)}<span class="ct-n">${num(totalOf(c.code))}</span></a></li>`).join('')}</ul></section>`;
+    });
+    el.list.innerHTML = html;
   }
 
-  function scopeParts() {
+  /* ---------- render: เส้นเวลา ---------- */
+  function scopeText() {
     const parts = [];
     state.eras.forEach((id) => parts.push(ERA_BY_ID.get(id).name));
     state.regions.forEach((id) => parts.push(D.regions[id]));
-    state.themes.forEach((id) => parts.push(D.themes[id]));
     state.kinds.forEach((id) => parts.push(KIND_LABEL[id]));
-    if (state.q) parts.push('คำค้น "' + el.q.value.trim() + '"');
-    return parts;
+    state.themes.forEach((id) => parts.push(D.themes[id]));
+    return parts.join(', ');
+  }
+  // แถบติดด้านบน: จอกว้างบอกจำนวนกับตัวกรองที่ใช้อยู่ จอเล็กเพิ่มเมนูข้ามไปยุคและปุ่มตัวกรอง (คอลัมน์ซ้ายถูกซ่อน)
+  function barHTML(label, opts, info, filterable) {
+    const fc = facetCount(), p = currentPreset();
+    // เรื่องเล่าสั้นพอที่ไม่ต้องข้ามยุค จอเล็กจึงใช้ช่องนี้สลับเรื่องแทน
+    const pick = p && state.view === 'list'
+      ? `<select class="bar-jump" data-story aria-label="เลือกเรื่องเล่า">${D.journeys.map((j) => `<option value="${j.id}" ${j.id === p.id ? 'selected' : ''}>${esc(j.name)}</option>`).join('')}</select>`
+      : `<select class="bar-jump" data-jump aria-label="${label}"><option value="">${label}</option>${opts.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}</select>`;
+    return `<div class="bar${info ? '' : ' bar-min'}">${pick}
+      ${info}${filterable ? `<button type="button" class="btn filter-toggle" data-action="toggle-filters">ตัวกรอง${fc ? ' (' + fc + ')' : ''}</button>` : ''}</div>`;
   }
 
-  function saveAllBtn(base) {
+  function introHTML(base, items) {
+    const cc = currentCountry(), p = currentPreset();
     const allSaved = base.length > 0 && base.every((e) => state.mine.includes(e.id));
-    return `<button type="button" class="btn" data-action="save-all" ${allSaved || !base.length ? 'disabled' : ''}>${allSaved ? 'อยู่ใน Journey ครบแล้ว' : 'เก็บทั้งหมดเข้า Journey'}</button>`;
-  }
-
-  function metaHTML(base) {
-    const span = spanYears(base.slice().sort(byYear));
-    const unit = countryFull() ? 'รายการ' : 'เหตุการณ์';
-    let kinds = '';
-    if (countryFull()) {
-      const kc = new Map();
-      base.forEach((e) => kc.set(kindOf(e), (kc.get(kindOf(e)) || 0) + 1));
-      kinds = KIND_ORDER.filter((k) => kc.has(k) && k !== 'hl').map((k) => `<span>${KIND_LABEL[k]} ${num(kc.get(k))}</span>`).join('');
-    }
-    return `<p class="intro-meta"><span>${num(base.length)} ${unit}</span>${span ? `<span>ช่วงเวลา ${num(span)} ปี</span>` : ''}${kinds}</p>`;
-  }
-  function jumpHTML(items) {
-    const F = countryFull();
-    if (!F || !F.periods.length) return '';
-    const n = new Map();
-    items.forEach((e) => { const p = periodOf(e, F); n.set(p, (n.get(p) || 0) + 1); });
-    const opts = F.periods.filter((p) => n.has(p.id)).map((p) => `<option value="${p.id}">${esc(p.name)} (${num(n.get(p.id))})</option>`).join('');
-    return opts ? `<label class="jump"><span>ไปที่ยุค</span><select data-jump="period"><option value="">เลือกยุค</option>${opts}</select></label>` : '';
-  }
-
-  function introHTML(items) {
-    const p = currentPreset();
-    const base = baseEvents();
-    const cc = currentCountry();
-    const first = `<button type="button" class="btn btn-primary" data-action="start" ${items.length ? '' : 'disabled'}>เปิดเหตุการณ์แรก</button>`;
+    // เก็บทั้งชุดเฉพาะชุดที่ไม่ใหญ่เกินจะแชร์เป็นลิงก์
+    const saveAll = base.length && base.length <= 60 ? `<button type="button" class="btn" data-action="save-all" ${allSaved ? 'disabled' : ''}>${allSaved ? 'อยู่ใน Journey ครบแล้ว' : 'เก็บทั้งหมดเข้า Journey'}</button>` : '';
+    const head = (h1, sub, actions, crumb) => `<header class="intro">${crumb || ''}<h1>${h1}</h1><p class="intro-sub">${sub}</p>${actions ? `<div class="intro-actions">${actions}</div>` : ''}</header>`;
     if (cc) {
-      if (!base.length) return '';
-      return `<header class="intro"><h1>ประวัติศาสตร์${esc(cc.th)}</h1><p class="intro-sub">${esc(cc.en)}, ${esc(D.regions[cc.r])}</p>${metaHTML(base)}
-        <div class="intro-actions">${first}${saveAllBtn(base)}<button type="button" class="btn" data-action="open-map">ดูบนแผนที่</button>${jumpHTML(items)}</div></header>`;
+      return head('ประวัติศาสตร์' + esc(cc.th), `${esc(cc.en)}${cc.cap ? ', เมืองหลวง ' + esc(cc.cap[0]) : ''}`,
+        `<button type="button" class="btn" data-action="open-map" data-id="${cc.code}">ดูบนแผนที่</button>${saveAll}`,
+        `<nav class="crumb" aria-label="ตำแหน่งของหน้า"><a href="#" data-action="tab" data-id="countries">ประเทศ</a><span aria-hidden="true">/</span><a href="#" data-action="region" data-id="${cc.r}">${D.regions[cc.r]}</a></nav>`);
     }
     if (p) {
-      return `<header class="intro"><h1>${esc(p.name)}</h1><p class="intro-sub">${esc(p.desc)}</p>${metaHTML(base)}
-        <div class="intro-actions">${first}${saveAllBtn(base)}</div></header>`;
+      return head(esc(p.name), esc(p.desc), saveAll);
     }
-    if (state.journey === 'mine' && state.mine.length) {
-      return `<header class="intro"><h1>Journey ของฉัน</h1>${metaHTML(base)}
-        <div class="intro-actions">${first}<button type="button" class="btn" data-action="share">คัดลอกลิงก์ Journey</button><span class="share-status" role="status">${esc(state.shareMsg)}</span></div></header>`;
-    }
-    if (state.journey === 'shared') {
-      return `<header class="intro"><h1>Journey ที่ได้รับ</h1>${metaHTML(base)}
-        <div class="intro-actions">${first}<button type="button" class="btn" data-action="adopt">เพิ่มเข้า Journey ของฉัน</button></div></header>`;
-    }
-    return '';
+    if (state.journey === 'mine') return head('Journey ของฉัน', 'เหตุการณ์ที่เก็บไว้ เรียงตามเวลา', `<button type="button" class="btn btn-primary" data-action="share">คัดลอกลิงก์ Journey</button><span class="share-status" role="status">${esc(state.shareMsg)}</span>`);
+    if (state.journey === 'shared') return head('Journey ที่ได้รับ', 'เหตุการณ์จากลิงก์ที่แชร์มา เรียงตามเวลา', '<button type="button" class="btn btn-primary" data-action="adopt">เพิ่มเข้า Journey ของฉัน</button>');
+    if (state.q) return head('ผลการค้นหา “' + esc(state.q) + '”', 'จากเส้นเวลาโลกและเนื้อหาละเอียดรายประเทศ', '<button type="button" class="btn" data-action="tab" data-id="world">ล้างคำค้น</button>');
+    return head('เส้นเวลาโลก', 'เหตุการณ์จากทุกประเทศ เรียงตามเวลา');
   }
 
   function emptyHTML() {
-    const cc = currentCountry();
-    if (cc && !baseEvents().length) {
-      return `<div class="empty"><h2>ยังไม่มีเหตุการณ์ของ${esc(cc.th)}</h2>
-        <button type="button" class="btn btn-primary" data-action="open-map">เลือกประเทศอื่นจากแผนที่</button></div>`;
-    }
-    if (state.journey === 'mine' && !state.mine.length) {
-      return `<div class="empty"><h2>Journey ของคุณยังว่าง</h2><p>เหตุการณ์ที่กดเก็บจากหน้ารายละเอียดจะเรียงตามเวลาอยู่ที่นี่</p>
-        <button type="button" class="btn btn-primary" data-action="tab" data-id="list">ไปที่เส้นเวลา</button></div>`;
-    }
-    return `<div class="empty"><h2>ไม่พบเหตุการณ์ที่ตรงกับตัวกรอง</h2>
-      <button type="button" class="btn btn-primary" data-action="clear-all">ล้างตัวกรอง</button></div>`;
+    const block = (h, p, btn) => `<div class="empty"><h1>${h}</h1><p>${p}</p><div class="intro-actions">${btn}</div></div>`;
+    const toCountries = '<button type="button" class="btn btn-primary" data-action="tab" data-id="countries">เลือกประเทศ</button>';
+    if (state.journey === 'mine') return block('Journey ของคุณยังว่าง', 'กด “เก็บเข้า Journey” ในเหตุการณ์ที่สนใจ แล้วกลับมาอ่านเรียงตามเวลาหรือแชร์ลิงก์ได้ที่นี่', toCountries + '<button type="button" class="btn" data-action="tab" data-id="stories">เริ่มจากเรื่องเล่า</button>');
+    if (state.q) return block('ไม่พบ “' + esc(state.q) + '”', 'ลองคำที่สั้นลง ชื่อภาษาอังกฤษ หรือเลขปี', toCountries);
+    return block('ยังไม่มีเหตุการณ์ในหน้านี้', 'เลือกประเทศอื่นเพื่ออ่านต่อ', toCountries);
   }
 
   function placeText(e) {
     const c = e.countries;
     if (!c.length) return D.regions[e.region];
-    if (c.length <= 3) return c.map(cName).join(', ');
-    return c.slice(0, 2).map(cName).join(', ') + ' และอีก ' + (c.length - 2) + ' ประเทศ';
+    return c.length <= 2 ? c.map(cName).join(', ') : cName(c[0]) + ' และอีก ' + (c.length - 1) + ' ประเทศ';
   }
-
   function metaParts(e) {
-    if (e.ruler) return [e.ruler.sel ? e.ruler.state : e.ruler.state + (e.ruler.office ? ' คนที่ ' : ' องค์ที่ ') + e.ruler.n + (e.ruler.office ? '' : ' จาก ' + e.ruler.total), reignYears(e)].filter(Boolean);
-    if (e.kind === 'ruler') return [KIND_LABEL.ruler, placeText(e)];
-    if (e.kind) return [KIND_LABEL[e.kind], placeText(e)];
-    return [placeText(e), e.themes.map((t) => D.themes[t]).join(', ')];
+    const r = e.ruler;
+    if (r) return [r.sel ? r.state : r.state + (r.office ? ' คนที่ ' : ' องค์ที่ ') + r.n, reignYears(e)].filter(Boolean);
+    const what = e.kind ? KIND_LABEL[e.kind] : D.themes[e.themes[0]];
+    return currentCountry() ? [what] : [placeText(e), what];
   }
-
+  // คอลัมน์ปี: ตัวเลขบรรทัดแรก หน่วยบรรทัดสอง ทุกแถวจึงเริ่มที่ขอบเดียวกันและไม่ตัดคำกลางปี
+  function yearCell(e) {
+    const be = state.cal === 'be';
+    const v = be ? (e.y > 0 ? e.y + 543 : 544 + e.y) : e.y;
+    const n = v > 0 ? String(v) : num(be ? 1 - v : -v);
+    const approx = e.approx || /^ราว/.test(e.label || '');
+    return `<span class="ev-year"><b>${n}</b><small>${(v > 0 ? '' : 'ปีก่อน ') + (be ? 'พ.ศ.' : 'ค.ศ.')}</small>${approx ? '<small>โดยประมาณ</small>' : ''}</span>`;
+  }
   function itemHTML(e) {
     const saved = state.mine.includes(e.id);
-    return `<li><button type="button" class="ev" data-action="select" data-id="${e.id}" aria-current="${state.sel === e.id}">
-      <span class="ev-year">${tightYear(primaryYear(e))}<small>${tightYear(secondaryYear(e))}</small></span>
-      <span class="ev-rail" aria-hidden="true"><span class="ev-dot"></span></span>
-      <span class="ev-main">
-        <span class="ev-title">${esc(e.title)}${saved ? '<span class="saved">ใน Journey</span>' : ''}</span>
-        <span class="ev-meta">${metaParts(e).map((x) => `<span>${esc(x)}</span>`).join('')}</span>
-        <span class="ev-sum">${esc(e.summary)}</span>
-      </span></button></li>`;
+    return `<li><button type="button" class="ev" data-action="select" data-id="${e.id}" ${state.sel === e.id ? 'aria-current="true"' : ''}>
+      ${yearCell(e)}<span class="ev-rail" aria-hidden="true"></span>
+      <span class="ev-title">${esc(e.title)}</span>
+      <span class="ev-sum">${esc(e.summary)}</span>
+      <span class="ev-meta">${metaParts(e).map((x) => `<span>${esc(x)}</span>`).join('')}${saved ? '<span class="saved">อยู่ใน Journey</span>' : ''}</span></button></li>`;
   }
 
-  function renderList(items) {
-    const fc = filterCount();
-    const parts = scopeParts();
-    let html = `<div class="list-head">
-      <span class="list-count">${num(items.length)} ${countryFull() ? 'รายการ' : 'เหตุการณ์'}</span>
-      <span class="list-scope">${esc(parts.join(', '))}</span>
-      ${fc ? '<button type="button" class="link-btn" data-action="clear-all">ล้างตัวกรอง</button>' : ''}
-      <button type="button" class="btn filter-toggle" data-action="toggle-filters" aria-expanded="${document.body.classList.contains('filters-open')}">ตัวกรอง${fc ? ' (' + fc + ')' : ''}</button>
-    </div>`;
-    if (state.view === 'map') { renderMapView(html); return; }
-    html += introHTML(items);
-    if (!items.length) { el.list.innerHTML = html + emptyHTML(); return; }
-    const F = countryFull();
-    const groups = F && F.periods.length
-      ? F.periods.map((p) => {
-        const it = BY_ID.get(p.item);
-        return { id: p.id, name: p.name, range: it ? primaryYear(it) : '', items: items.filter((e) => periodOf(e, F) === p.id) };
-      })
-      : D.eras.map((era) => ({ id: era.id, name: era.name, range: era.range, items: items.filter((e) => eraOf(e.y).id === era.id) }));
-    groups.forEach(({ id, name, range, items: group }) => {
-      if (!group.length) return;
-      html += `<div class="era-head" data-period="${id}"><h2>${esc(name)}</h2><span>${esc(range)}</span><span class="era-n">${num(group.length)} รายการ</span></div><ol class="tl">`;
-      group.forEach((e, gi) => {
-        if (gi > 0) html += `<li class="gap" aria-hidden="true"><span></span><span class="ev-rail"></span><span>${gapText(group[gi - 1], e)}</span></li>`;
+  function renderList(items, groups) {
+    const base = baseEvents();
+    if (!base.length || (state.q && !items.length && !facetCount())) { el.list.innerHTML = emptyHTML(); return; }
+    const fc = facetCount();
+    let html = introHTML(base, items) + barHTML('ไปที่ยุค', groups.map((g) => [g.id, g.name + ' (' + num(g.items.length) + ')']),
+      `<span class="bar-count">${num(items.length)} ${countryFull() || state.q ? 'รายการ' : 'เหตุการณ์'}</span><span class="bar-scope">${esc(scopeText())}</span>${fc ? '<button type="button" class="link-btn" data-action="clear-facets">ล้างตัวกรอง</button>' : ''}`, !currentPreset());
+    if (!items.length) html += '<p class="none">ไม่มีเหตุการณ์ที่ตรงกับตัวกรองทั้งหมดนี้</p>';
+    groups.forEach(({ id, name, range, items: g }) => {
+      html += `<section data-group="${id}"><div class="era-head"><h2>${esc(name)}</h2><span>${esc(range)}</span></div><ol class="tl">`;
+      g.forEach((e, i) => {
+        // บอกระยะห่างเฉพาะช่วงที่เว้นนานพอจะมีความหมาย
+        if (i > 0 && yearsBetween(g[i - 1], e) >= 25) html += `<li class="gap" aria-hidden="true"><span class="ev-rail"></span><span>${gapText(g[i - 1], e)}</span></li>`;
         html += itemHTML(e);
       });
-      html += '</ol>';
+      html += '</ol></section>';
     });
     el.list.innerHTML = html;
   }
 
   /* ---------- render: map (MapLibre: ดาวเทียม/ภูมิประเทศ, 3D, ลูกโลก, พรมแดนตามปี) ---------- */
-  const HAS_GL = !!(window.maplibregl && window.HISTORY_BORDERS);
+  // ไลบรารีแผนที่และพรมแดน (ราว 2 MB) โหลดเมื่อเปิดหน้าแผนที่ครั้งแรกเท่านั้น
+  const GL = 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.1/maplibre-gl.min';
+  const hasGL = () => !!(window.maplibregl && window.HISTORY_BORDERS);
+  let mapLibs = null;
+  function loadMapLibs() {
+    if (!mapLibs) {
+      const css = document.createElement('link');
+      css.rel = 'stylesheet'; css.href = GL + '.css';
+      document.head.insertBefore(css, document.querySelector('link[href="assets/styles.css"]'));
+      mapLibs = Promise.all([GL + '.js', 'data/borders.js'].map((src) => new Promise((done) => {
+        const s = document.createElement('script');
+        s.src = src; s.onload = done; s.onerror = done;
+        document.head.appendChild(s);
+      }))).then(addLocalTiles);
+    }
+    return mapLibs;
+  }
   const H_YEARS = window.HISTORY_YEARS || [];
   // ต้องตรงกับ PAL ในสคริปต์สร้างไฟล์ data/history
   const PAL = ['#d1495b', '#edae49', '#00a6a6', '#3a86ff', '#8f2d56', '#6a994e', '#bc6c25', '#9b5de5', '#f15bb5', '#4ea8de', '#a7c957', '#e76f51'];
@@ -466,7 +471,8 @@
     }
     return packLoads[kind];
   }
-  if (window.maplibregl && maplibregl.addProtocol) {
+  function addLocalTiles() {
+    if (!window.maplibregl || !maplibregl.addProtocol) return;
     maplibregl.addProtocol('lamdab', async (params) => {
       const [kind, z, x, y] = params.url.replace('lamdab://', '').split('/');
       const pack = await loadPack(kind);
@@ -577,7 +583,7 @@
     setVis(['sat', 'terrain', 'ref', 'hill'], false);
     setLayer(LMAP.layer);
     LMAP.stage.classList.add('is-fallback');
-    const note = document.getElementById('mapnote');
+    const note = LMAP.stage.querySelector('#mapnote');
     if (note) note.hidden = false;
     if (was3d) toggle3d(true);
     syncMapButtons();
@@ -650,6 +656,7 @@
   function toggleGlobe() {
     LMAP.globe = !LMAP.globe; writeStore();
     try { LMAP.map.setProjection({ type: LMAP.globe ? 'globe' : 'mercator' }); } catch (_) { /* รุ่นเก่า */ }
+    LMAP.map.setRenderWorldCopies(LMAP.globe);
     syncMapButtons();
   }
 
@@ -683,10 +690,11 @@
   }
 
   /* ----- ข้อความเมื่อชี้และคลิก ----- */
-  let mapCounts = new Map();
+  const LEVELS = [[1, '1–5'], [6, '6–10'], [11, '11–50'], [51, 'มากกว่า 50']];
+  const levelOf = (n) => LEVELS.filter(([m]) => n >= m).length;
   function tipText(code) {
     const c = C_BY.get(code);
-    return c ? `${c.th} (${c.en}) · ${mapCounts.get(code) || 0} เหตุการณ์ · เมืองหลวง ${c.cap ? c.cap[0] : '-'}` : code;
+    return c ? `${c.th} (${c.en}) · ${num(totalOf(code))} รายการ · เมืองหลวง ${c.cap ? c.cap[0] : '-'}` : code;
   }
   function histTip(p) {
     return `<b>${esc(p.n)}</b>${p.s ? `<br><span>ใต้การปกครองของ ${esc(p.s)}</span>` : ''}`;
@@ -749,11 +757,6 @@
       } else if (mk._map) mk.remove();
     });
   }
-  function goCountry(code) {
-    const b = document.createElement('button');
-    b.dataset.action = 'country'; b.dataset.id = code; b.hidden = true;
-    document.body.appendChild(b); b.click(); b.remove();
-  }
 
   function wireMapEvents() {
     const m = LMAP.map;
@@ -815,10 +818,11 @@
     const st = LMAP.stage; if (!st) return;
     const range = st.querySelector('#mtrange');
     range.value = LMAP.yearIdx;
+    st.querySelectorAll('.mt-ticks span').forEach((t) => { const ty = H_YEARS[+t.dataset.i]; t.textContent = ty == null ? 'ปัจจุบัน' : axisText(ty === -1 ? 1 : ty); });
     const y = curYear();
     st.querySelector('#mtyear').textContent = histMode() ? yearText(y) : 'ปัจจุบัน';
     st.querySelector('#mtsub').textContent = LMAP.loading !== null ? 'กำลังโหลดพรมแดนปีนี้'
-      : histMode() ? yearText(y, state.cal === 'ce' ? 'be' : 'ce')
+      : histMode() ? yearText(y, state.cal === 'ce' ? 'be' : 'ce') + ', บางพรมแดนเป็นค่าประมาณ'
       : 'พรมแดนปัจจุบัน';
     const play = st.querySelector('[data-action="map-play"]');
     play.innerHTML = LMAP.playing ? icon.pause : icon.play;
@@ -827,13 +831,12 @@
     const d = histMode() ? (window.HISTORY_MAPS || {})[y] : null;
     st.querySelector('#mlegend').innerHTML = histMode()
       ? (d ? '<span class="mt-h">ดินแดนกว้างที่สุด</span>' + d.legend.map(([n, c]) => `<span class="lg"><i style="background:${c}"></i>${esc(n)}</span>`).join('') : '')
-      : '<span class="mt-h">จำนวนเหตุการณ์</span><span class="lg lg-scale">น้อย<i data-l="1"></i><i data-l="2"></i><i data-l="3"></i><i data-l="4"></i>มาก</span>';
+      : '<span class="mt-h">จำนวนรายการ</span>' + LEVELS.map(([, t], i) => `<span class="lg"><i data-l="${i + 1}"></i>${t}</span>`).join('');
     const near = histMode() ? nearEvents(y) : [];
     st.querySelector('#mnear').innerHTML = near.length
       ? '<span class="mt-h">เหตุการณ์ช่วงนี้</span>' + near.map((e) => `<button type="button" class="mn-link" data-action="map-event" data-id="${e.id}"><b>${esc(e.y < 0 ? num(-e.y) + ' ปีก่อน ค.ศ.' : state.cal === 'ce' ? 'ค.ศ. ' + e.y : 'พ.ศ. ' + (e.y + 543))}</b>${esc(e.title)}</button>`).join('')
       : histMode() ? '<span class="mt-h">ยังไม่มีเหตุการณ์ช่วงนี้</span>'
-      : '<span class="mt-h">มีเหตุการณ์มากที่สุด</span>' + [...mapCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)
-        .map(([code, n]) => `<button type="button" class="mn-link" data-action="country" data-id="${code}"><b>${n}</b>${esc(cName(code))}</button>`).join('');
+      : '<span class="mt-hint">คลิกประเทศเพื่ออ่านประวัติศาสตร์ หรือเลื่อนแถบปีเพื่อดูพรมแดนในอดีต</span>';
   }
 
   function applyYear() {
@@ -875,8 +878,13 @@
     LMAP.yearIdx = Math.max(0, Math.min(H_YEARS.length, i));
     applyYear();
   }
+  function stopPlay() {
+    if (!LMAP.playing) return false;
+    clearInterval(LMAP.playing); LMAP.playing = null; syncTimeUI();
+    return true;
+  }
   function togglePlay() {
-    if (LMAP.playing) { clearInterval(LMAP.playing); LMAP.playing = null; syncTimeUI(); return; }
+    if (stopPlay()) return;
     if (!histMode() || LMAP.yearIdx >= H_YEARS.length - 1) LMAP.yearIdx = -1;
     LMAP.playing = setInterval(() => {
       if (!LMAP.stage.isConnected || LMAP.yearIdx >= H_YEARS.length - 1) { clearInterval(LMAP.playing); LMAP.playing = null; syncTimeUI(); return; }
@@ -943,14 +951,13 @@
     if (LMAP.map) return true;
     LMAP.stage = document.createElement('div');
     LMAP.stage.className = 'map-stage';
-    const ticks = [[0, ''], [H_YEARS.indexOf(-1), 'ค.ศ. 1'], [H_YEARS.indexOf(1000), '1000'], [H_YEARS.indexOf(1500), '1500'], [H_YEARS.indexOf(1800), '1800', 'tk-wide'], [H_YEARS.indexOf(1900), '1900'], [H_YEARS.length, 'ปัจจุบัน']]
+    const ticks = [[0], [H_YEARS.indexOf(-1), 'tk-wide'], [H_YEARS.indexOf(1000)], [H_YEARS.indexOf(1500)], [H_YEARS.indexOf(1800), 'tk-wide'], [H_YEARS.indexOf(1900)], [H_YEARS.length]]
       .filter(([i]) => i >= 0);
-    ticks[0][1] = yearText(H_YEARS[0], 'ce');
     LMAP.stage.innerHTML = `<div class="lmap"></div>
       <div class="map-top">
         <div class="map-search">
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4 4"/></svg>
-          <input id="msq" type="search" autocomplete="off" placeholder="ค้นหาประเทศ เมือง หรืออาณาจักร" aria-label="ค้นหาบนแผนที่">
+          <input id="msq" type="search" autocomplete="off" placeholder="ไปที่ประเทศ เมือง หรืออาณาจักร" aria-label="ค้นหาบนแผนที่">
           <div class="ms-res" id="msres" hidden></div>
         </div>
         <div class="map-ctrl">
@@ -974,17 +981,19 @@
         </div>
         <div class="mt-track">
           <input type="range" class="mt-range" id="mtrange" min="0" max="${H_YEARS.length}" step="1" aria-label="เลือกปีที่จะดูพรมแดน">
-          <div class="mt-ticks" aria-hidden="true">${ticks.map(([i, t, cls]) => `<span class="${cls || ''}" style="left:${(i / H_YEARS.length) * 100}%">${t}</span>`).join('')}</div>
+          <div class="mt-ticks" aria-hidden="true">${ticks.map(([i, cls]) => `<span class="${cls || ''}" data-i="${i}" style="left:${(i / H_YEARS.length) * 100}%"></span>`).join('')}</div>
         </div>
         <div class="mt-legend" id="mlegend"></div>
         <div class="mt-near" id="mnear"></div>
+        <p class="map-note" id="mapnote" hidden>โหลดภาพจากเซิร์ฟเวอร์แผนที่ไม่ได้ จึงใช้ภาพสำรองที่ละเอียดน้อยกว่า</p>
       </div>`;
     LMAP.el = LMAP.stage.querySelector('.lmap');
     let m;
     try {
       m = new maplibregl.Map({
-        container: LMAP.el, style: buildStyle(), center: [80, 18], zoom: 1.75, minZoom: 0.6, maxZoom: 16, maxPitch: 75,
-        renderWorldCopies: false, attributionControl: { compact: true }
+        container: LMAP.el, style: buildStyle(), center: [80, 18], zoom: MOBILE.matches ? 1.6 : 2.3, minZoom: 0.6, maxZoom: 16, maxPitch: 75,
+        renderWorldCopies: LMAP.globe, // แผนที่แบนไม่ซ้ำโลก ส่วนลูกโลกต้องหมุนได้รอบโดยไม่ติดขอบ
+        attributionControl: { compact: true }
       });
     } catch (_) {
       LMAP.stage = null; return false; // ไม่มี WebGL: ใช้แผนที่ SVG แทน
@@ -996,12 +1005,13 @@
       if (e.sourceId === 'dem' && LMAP.is3d && !LMAP.fallback && ++LMAP.demErrors >= 3) enterFallback();
     });
     m.on('sourcedata', (e) => { if ((e.sourceId === 'sat' || e.sourceId === 'terrain') && e.tile) LMAP.okTiles = true; });
+    // เก็บเครดิตเป็นปุ่ม i ไม่ให้บังแผนที่
+    const foldCredit = () => { const at = LMAP.stage.querySelector('.maplibregl-ctrl-attrib'); if (at) { at.classList.remove('maplibregl-compact-show'); at.removeAttribute('open'); } };
+    m.once('styledata', foldCredit); m.once('load', foldCredit);
     m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
     m.on('style.load', () => { try { m.setProjection({ type: LMAP.globe ? 'globe' : 'mercator' }); } catch (_) { /* ไม่รองรับ */ } });
     m.on('load', () => {
       LMAP.ready = true;
-      const at = LMAP.stage.querySelector('.maplibregl-ctrl-attrib');
-      if (at) at.classList.remove('maplibregl-compact-show'); // เก็บเครดิตเป็นปุ่ม i ไม่ให้บังแผนที่
       wireMapEvents();
       initCaps();
       updateMap();
@@ -1011,7 +1021,7 @@
     });
     const range = LMAP.stage.querySelector('#mtrange');
     range.addEventListener('input', () => {
-      if (LMAP.playing) { clearInterval(LMAP.playing); LMAP.playing = null; }
+      stopPlay();
       setYearIdx(+range.value);
     });
     const q = LMAP.stage.querySelector('#msq');
@@ -1027,66 +1037,41 @@
   function updateMap() {
     if (!LMAP.ready) return;
     const m = LMAP.map;
-    const max = Math.max(1, ...mapCounts.values());
     COUNTRIES.forEach((c) => {
-      const n = mapCounts.get(c.code) || 0;
-      m.setFeatureState({ source: 'modern', id: c.code }, { l: n ? Math.min(4, Math.ceil((4 * n) / max)) : 0 });
+      m.setFeatureState({ source: 'modern', id: c.code }, { l: levelOf(totalOf(c.code)) });
     });
     const cur = currentCountry() ? currentCountry().code : '';
     m.setFilter('modern-cur', ['==', ['get', 'code'], cur]);
-    if (cur && LMAP.focus !== cur) {
-      LMAP.focus = cur;
+    if (cur === LMAP.focus) return;
+    LMAP.focus = cur;
+    if (cur) {
       const b = countryBox(cur);
       if (b) m.fitBounds(b, { padding: 60, maxZoom: 5, duration: 0 });
     }
   }
-
-  function renderMapView(headHTML) {
-    mapCounts = countryCounts();
-    if (!HAS_GL || !ensureMap()) { el.list.innerHTML = headHTML + mapHTML(); return; }
-    el.list.innerHTML = headHTML + `<div class="map-wrap">
-      <div class="map-slot" id="map-slot"></div>
-      <p class="map-note" id="mapnote" ${LMAP.fallback ? '' : 'hidden'}>หน้านี้โหลดภาพจากเซิร์ฟเวอร์แผนที่ไม่ได้ จึงใช้ภาพดาวเทียม Blue Marble ของ NASA และข้อมูลความสูงที่เว็บเก็บไว้เอง ซึ่งละเอียดน้อยกว่า ภาพจะไม่คมเมื่อซูมใกล้</p>
-      <p class="map-src">พรมแดนตามยุคดัดแปลงจาก historical-basemaps (GPL-3.0) บางพรมแดนเป็นค่าประมาณ</p>
-      <h2 class="cg-title">ประเทศทั้งหมด</h2>
-      <div class="cgrid">${countryGridHTML()}</div></div>`;
-    document.getElementById('map-slot').appendChild(LMAP.stage);
+  let libsDone = false;
+  function renderMapView() {
+    if (!libsDone) {
+      el.list.innerHTML = '<p class="none">กำลังโหลดแผนที่</p>';
+      loadMapLibs().then(() => { libsDone = true; if (state.view === 'map') renderMapView(); });
+      return;
+    }
+    if (!hasGL() || !ensureMap()) { el.list.innerHTML = mapSVG(); return; }
+    if (LMAP.stage.parentNode !== el.list) { el.list.innerHTML = ''; el.list.appendChild(LMAP.stage); }
     LMAP.map.resize();
     updateMap();
-    syncTimeUI();
+    applyYear();
   }
 
-  function countryGridHTML() {
-    const counts = mapCounts;
+  // ไม่มี WebGL: แผนที่ SVG ปัจจุบัน คลิกประเทศได้
+  function mapSVG() {
+    if (!WORLD) return '';
     const cur = currentCountry() ? currentCountry().code : '';
-    return Object.keys(D.regions).filter((r) => r !== 'glb').map((r) => {
-      const cs = COUNTRIES.filter((c) => c.r === r).sort((a, b) => (counts.get(b.code) || 0) - (counts.get(a.code) || 0) || a.th.localeCompare(b.th, 'th'));
-      return `<section class="cg"><h3>${D.regions[r]}</h3><ul class="cg-list">${cs.map((c) =>
-        `<li><button type="button" class="cg-row" data-action="country" data-id="${c.code}" data-zero="${!counts.get(c.code)}" aria-current="${c.code === cur}"><span>${esc(c.th)}</span><span class="n">${counts.get(c.code) || 0}</span></button></li>`).join('')}</ul></section>`;
-    }).join('');
-  }
-
-  function mapHTML() {
-    const counts = countryCounts();
-    const max = Math.max(1, ...counts.values());
-    const lv = (n) => (n ? Math.min(4, Math.ceil((4 * n) / max)) : 0);
-    const cur = currentCountry() ? currentCountry().code : '';
-    const label = (c) => `${c.th} · ${counts.get(c.code) || 0} เหตุการณ์`;
-    let svg = '';
-    if (WORLD) {
-      const shapes = Object.entries(WORLD.shapes).map(([code, d]) => {
-        const c = C_BY.get(code);
-        return `<path d="${d}" class="m-c" data-action="country" data-id="${code}" data-l="${lv(counts.get(code) || 0)}" data-cur="${code === cur}" data-tip="${esc(label(c))}"><title>${esc(label(c))}</title></path>`;
-      }).join('');
-      const dots = Object.entries(WORLD.dots).map(([code, [x, y]]) => {
-        const c = C_BY.get(code);
-        return `<circle cx="${x}" cy="${y}" r="3.2" class="m-c m-dot" data-action="country" data-id="${code}" data-l="${lv(counts.get(code) || 0)}" data-cur="${code === cur}" data-tip="${esc(label(c))}"><title>${esc(label(c))}</title></circle>`;
-      }).join('');
-      svg = `<svg class="map" viewBox="0 0 ${WORLD.w} ${WORLD.h}" role="img" aria-label="แผนที่โลก ระบายสีตามจำนวนเหตุการณ์ของแต่ละประเทศ">${shapes}${dots}</svg>`;
-    }
-    mapCounts = counts;
-    return `<div class="map-wrap"><div class="map-box">${svg}</div>
-      <h2 class="cg-title">ประเทศทั้งหมด</h2><div class="cgrid">${countryGridHTML()}</div></div>`;
+    const label = (code) => `${cName(code)}, ${num(totalOf(code))} รายการ`;
+    const attrs = (code) => `class="m-c" data-action="country" data-id="${code}" data-l="${levelOf(totalOf(code))}" data-cur="${code === cur}"`;
+    return `<div class="map-box"><svg class="map" viewBox="0 0 ${WORLD.w} ${WORLD.h}" role="img" aria-label="แผนที่โลก ระบายสีตามจำนวนรายการของแต่ละประเทศ">${
+      Object.entries(WORLD.shapes).map(([code, d]) => `<path d="${d}" ${attrs(code)}><title>${esc(label(code))}</title></path>`).join('')}${
+      Object.entries(WORLD.dots).map(([code, [x, y]]) => `<circle cx="${x}" cy="${y}" r="3.2" ${attrs(code)}><title>${esc(label(code))}</title></circle>`).join('')}</svg></div>`;
   }
 
   /* ---------- render: detail ---------- */
@@ -1137,7 +1122,7 @@
       if (prev) rows.push([(o ? 'คนก่อนหน้า' : 'องค์ก่อนหน้า') + inList, link(prev.title, 'goto', `data-id="${prev.id}"`)]);
       if (next) rows.push([(o ? 'คนถัดไป' : 'องค์ถัดไป') + inList, link(next.title, 'goto', `data-id="${next.id}"`)]);
     } else if (e.kind) {
-      rows.push(['ประเภท', link(KIND_LABEL[e.kind], 'only', `data-key="kinds" data-id="${e.kind}"`)]);
+      rows.push(['ประเภท', KIND_LABEL[e.kind]]);
     }
     if (F && e.kind !== 'dyn' && F.periods.length) {
       const p = F.pBy.get(periodOf(e, F));
@@ -1149,74 +1134,132 @@
 
   function renderDetail(items) {
     const e = BY_ID.get(state.sel);
-    if (!e) {
-      el.detail.innerHTML = '<div class="d-empty">ไม่มีเหตุการณ์ที่เลือก</div>';
-      return;
-    }
+    if (!e) { el.detail.innerHTML = ''; return; }
     const F = FULL[e.countries[0]];
-    const era = F && F.periods.length ? { name: F.pBy.get(periodOf(e, F)).name } : eraOf(e.y);
+    const era = F && F.periods.length ? F.pBy.get(periodOf(e, F)).name : eraOf(e.y).name;
     const idx = items.findIndex((x) => x.id === e.id);
     const prev = idx > 0 ? items[idx - 1] : null;
     const next = idx >= 0 && idx < items.length - 1 ? items[idx + 1] : null;
     const saved = state.mine.includes(e.id);
-    const p = currentPreset();
-    const cc = currentCountry();
-    const whereRaw = p ? p.name : cc ? 'ประวัติศาสตร์' + cc.th : state.journey === 'mine' ? 'Journey ของฉัน' : state.journey === 'shared' ? 'Journey ที่ได้รับ' : 'เส้นเวลา';
-    const where = whereRaw;
-
-    const inList = /^[A-Za-z]/.test(where) ? ' ' + where : where;
-    const placeLinks = e.countries.slice(0, 8).map((c) => `<button type="button" class="d-link" data-action="country" data-id="${c}">${esc(cName(c))}</button>`).join('');
+    const links = e.countries.map((c) => `<a class="d-link" href="#j=c:${c}" data-action="country" data-id="${c}">${esc(cName(c))}</a>`);
+    const places = links.length > 8 ? links.slice(0, 8).join('') + `<span>และอีก ${links.length - 8} ประเทศ</span>` : links.join('');
+    const nav = (x, ic, word) => `<button type="button" class="btn nav-btn" data-action="goto" data-id="${x ? x.id : ''}" ${x ? `title="${esc(x.title)}"` : 'disabled'} aria-label="${word}${x ? ': ' + esc(x.title) : ''}">${ic}</button>`;
+    const back = pageName();
     el.detail.innerHTML = `
+      <button type="button" class="d-back" data-action="close-detail">${icon.left}<span>${state.view === 'map' ? 'ปิดรายละเอียด' : 'กลับไปที่' + (/^[A-Za-z]/.test(back) ? ' ' : '') + esc(back)}</span></button>
       <div class="d-wrap">
-        <button type="button" class="d-back" data-action="close-detail">${icon.left}กลับไปที่${esc(inList)}</button>
-        <p class="d-kicker"><span>${era.name}</span><span>${idx >= 0 ? `ลำดับที่ ${idx + 1} จาก ${items.length} ใน${esc(inList)}` : 'อยู่นอกตัวกรองที่เลือก'}</span></p>
-        <p class="d-year"><span>${esc(primaryYear(e))}</span><span class="d-year2">${esc(secondaryYear(e))}</span></p>
+        <p class="d-kicker">${esc(era)}</p>
         <h2 class="d-title">${esc(e.title)}</h2>
-        <dl class="d-facts">
-          ${e.countries.length ? `<div><dt>ประเทศ</dt><dd>${placeLinks}</dd></div>` : ''}
-          <div><dt>ภูมิภาค</dt><dd><button type="button" class="d-link" data-action="only" data-key="regions" data-id="${e.region}">${D.regions[e.region]}</button></dd></div>
-          <div><dt>หัวข้อ</dt><dd>${e.themes.map((t) => `<button type="button" class="d-link" data-action="only" data-key="themes" data-id="${t}">${D.themes[t]}</button>`).join('')}</dd></div>
-          ${factsHTML(e)}
-        </dl>
+        <p class="d-year"><b>${esc(primaryYear(e))}</b><span>${esc(secondaryYear(e))}</span></p>
         <p class="d-lead">${esc(e.summary)}</p>
         ${e.detail ? `<section class="d-sec"><h3>เกิดอะไรขึ้น</h3><p>${esc(e.detail)}</p></section>` : ''}
-        ${e.why ? `<section class="d-why"><h3>ทำไมถึงสำคัญ</h3><p>${esc(e.why)}</p></section>` : ''}
-        ${relSections(e).filter(([, list]) => list.length).map(([h, list]) => `<section class="d-sec"><h3>${h}</h3><ul class="rel">${list.map((r) => `<li><button type="button" data-action="goto" data-id="${r.id}"><span class="rel-y">${esc(primaryYear(r))}</span><span class="rel-t">${esc(r.title)}</span>${icon.right}</button></li>`).join('')}</ul></section>`).join('')}
+        ${e.why ? `<section class="d-sec"><h3>ทำไมถึงสำคัญ</h3><p>${esc(e.why)}</p></section>` : ''}
+        ${relSections(e).filter(([, list]) => list.length).map(([h, list]) => `<section class="d-sec"><h3>${h}</h3><ul class="rel">${list.map((r) => `<li><button type="button" data-action="goto" data-id="${r.id}"><span class="rel-t">${esc(r.title)}</span><span class="rel-y">${esc(primaryYear(r))}</span></button></li>`).join('')}</ul></section>`).join('')}
+        <section class="d-sec"><h3>ข้อมูลประกอบ</h3><dl class="d-facts">
+          ${places ? `<div><dt>ประเทศ</dt><dd>${places}</dd></div>` : ''}
+          <div><dt>หัวข้อ</dt><dd>${e.themes.map((t) => D.themes[t]).join(', ')}</dd></div>
+          ${factsHTML(e)}
+          ${e.src ? `<div><dt>อ่านเพิ่มเติม</dt><dd><a class="d-link" href="https://en.wikipedia.org/wiki/${encodeURIComponent(e.src.replace(/ /g, '_'))}" target="_blank" rel="noopener">${esc(e.src)} (Wikipedia)</a></dd></div>` : ''}
+        </dl></section>
         ${e.kind ? '<p class="d-src">ข้อมูลอ้างอิงจาก Wikipedia และ Wikidata ภายใต้สัญญาอนุญาต CC BY-SA 4.0</p>' : ''}
       </div>
       <div class="d-bar">
-        <button type="button" class="btn save-btn" data-action="save" aria-pressed="${saved}">${saved ? 'อยู่ใน Journey แล้ว กดเพื่อเอาออก' : 'เก็บเข้า Journey'}</button>
-        <button type="button" class="btn nav-btn" data-action="goto" data-id="${prev ? prev.id : ''}" ${prev ? '' : 'disabled'} aria-label="เหตุการณ์ก่อนหน้า${prev ? ': ' + esc(prev.title) : ''}" title="${prev ? esc(prev.title) : ''}">${icon.left}</button>
-        <button type="button" class="btn nav-btn" data-action="goto" data-id="${next ? next.id : ''}" ${next ? '' : 'disabled'} aria-label="เหตุการณ์ถัดไป${next ? ': ' + esc(next.title) : ''}" title="${next ? esc(next.title) : ''}">${icon.right}</button>
+        ${idx >= 0 ? nav(prev, icon.left, 'เหตุการณ์ก่อนหน้า') + `<span class="d-pos">${num(idx + 1)} / ${num(items.length)}</span>` + nav(next, icon.right, 'เหตุการณ์ถัดไป') : ''}
+        <button type="button" class="btn save-btn" data-action="save" aria-pressed="${saved}">${saved ? 'เอาออกจาก Journey' : 'เก็บเข้า Journey'}</button>
       </div>`;
   }
 
   /* ---------- render all ---------- */
+  // เลื่อนหน้า: จอใหญ่เลื่อนในคอลัมน์กลาง มือถือเลื่อนทั้งหน้า
+  const getScroll = () => (MOBILE.matches ? window.scrollY : el.list.scrollTop);
+  const setScroll = (y) => { if (MOBILE.matches) window.scrollTo(0, y); else el.list.scrollTop = y; };
+  const pageName = () => {
+    const cc = currentCountry(), p = currentPreset();
+    if (state.view === 'map') return 'แผนที่ประวัติศาสตร์';
+    if (state.view === 'countries') return '';
+    if (cc) return 'ประวัติศาสตร์' + cc.th;
+    if (p) return p.name;
+    if (state.journey === 'mine') return 'Journey ของฉัน';
+    if (state.journey === 'shared') return 'Journey ที่ได้รับ';
+    return state.q ? 'ผลการค้นหา' : 'เส้นเวลาโลก';
+  };
+
   function render(opts) {
-    const items = visibleEvents();
-    ensureSelection(items);
+    opts = opts || {};
+    const a = document.activeElement;
+    const keep = a && a.dataset && a.dataset.action ? `[data-action="${a.dataset.action}"]${a.dataset.id ? `[data-id="${CSS.escape(a.dataset.id)}"]` : ''}` : '';
+    const isList = state.view === 'list';
+    const items = isList ? visibleEvents() : [];
+    if (isList && !items.some((e) => e.id === state.sel)) state.sel = items.length ? items[0].id : null;
+    if (state.view === 'countries') state.sel = null;
+    const groups = isList ? groupsOf(items) : [];
+    el.layout.dataset.view = state.view;
+    el.layout.dataset.detail = String(!!state.sel);
     renderNav();
-    renderFilters();
-    renderList(items);
+    renderSide(groups, items.length);
+    if (state.view === 'map') renderMapView();
+    else if (isList) renderList(items, groups);
+    else renderCountries();
     renderDetail(items);
     document.querySelectorAll('.seg button[data-cal]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cal === state.cal)));
-    if (opts && opts.reveal) revealSelected();
-    writeHash();
+    document.title = (pageName() ? pageName() + ' | ' : '') + 'ลำดับกาล ประวัติศาสตร์โลก';
+    if (opts.push) history.pushState({}, '', urlOf()); else writeHash();
+    if (opts.scroll != null) setScroll(opts.scroll);
+    if (opts.reveal) revealSelected();
+    if (keep && !document.contains(a)) { const n = document.querySelector(keep); if (n) n.focus({ preventScroll: true }); }
+    spy();
+  }
+
+  // ไปหน้าใหม่: จำตำแหน่งเลื่อนของหน้าเดิมไว้ แล้วเพิ่มประวัติ ให้ปุ่มย้อนกลับพากลับมาที่เดิม
+  function go(change, opts) {
+    history.replaceState(Object.assign({}, history.state, { y: getScroll() }), '', location.href);
+    if (isFull()) exitFull();
+    stopPlay();
+    document.body.classList.remove('side-open', 'detail-open');
+    closeSearch();
+    change();
+    const cc = state.view === 'list' && currentCountry();
+    loadFull(cc ? [cc.code] : [], () => {
+      render(Object.assign({ push: true, scroll: 0 }, opts));
+      if (opts && opts.after) opts.after();
+    });
+  }
+  function toList(journey) {
+    state.view = 'list'; state.journey = journey; state.sel = null; state.shareMsg = '';
+    state.q = ''; el.q.value = ''; clearFacets();
   }
 
   function revealSelected() {
-    const node = el.list.querySelector(`.ev[data-id="${state.sel}"]`);
+    const node = state.sel && el.list.querySelector(`.ev[data-id="${CSS.escape(state.sel)}"]`);
     if (node) node.scrollIntoView({ block: 'nearest' });
+  }
+
+  // ไฮไลต์หัวข้อในคอลัมน์ซ้ายตามตำแหน่งที่เลื่อนอยู่
+  function spy() {
+    const rows = el.side.querySelectorAll('.s-jumps .s-row');
+    if (!rows.length) return;
+    const top = (MOBILE.matches ? 0 : el.list.getBoundingClientRect().top) + 120;
+    let cur = null;
+    for (const s of el.list.querySelectorAll('[data-group]')) { if (!cur || s.getBoundingClientRect().top <= top) cur = s.dataset.group; else break; }
+    rows.forEach((r) => { if (r.dataset.id === cur) r.setAttribute('aria-current', 'location'); else r.removeAttribute('aria-current'); });
+  }
+  let spyTick = 0;
+  const onScroll = () => { if (!spyTick) spyTick = requestAnimationFrame(() => { spyTick = 0; spy(); }); };
+  el.list.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('scroll', onScroll, { passive: true });
+  function jumpTo(id) {
+    const s = el.list.querySelector(`[data-group="${CSS.escape(id)}"]`);
+    if (s) s.scrollIntoView({ block: 'start' });
   }
 
   function select(id, opts) {
     if (!BY_ID.has(id)) return;
     const changed = state.sel !== id;
-    const node = state.view === 'list' && el.list.querySelector(`.ev[data-id="${id}"]`);
+    const node = state.view === 'list' && el.list.querySelector(`.ev[data-id="${CSS.escape(id)}"]`);
     state.sel = id;
     if (node) {
       // รายการยาวหลายพันแถว: เปลี่ยนเฉพาะแถวที่เลือกกับแผงรายละเอียด ไม่วาดรายการใหม่ทั้งหมด
-      el.list.querySelectorAll('.ev[aria-current="true"]').forEach((b) => b.setAttribute('aria-current', 'false'));
+      el.list.querySelectorAll('.ev[aria-current]').forEach((b) => b.removeAttribute('aria-current'));
       node.setAttribute('aria-current', 'true');
       renderDetail(visibleEvents());
       writeHash();
@@ -1226,73 +1269,115 @@
     if (opts && opts.open && MOBILE.matches) openDetail();
   }
 
-  /* ---------- mobile detail sheet ---------- */
+  /* ---------- รายละเอียดเต็มจอบนมือถือ ---------- */
   function openDetail() {
     if (document.body.classList.contains('detail-open')) return;
+    history.replaceState(Object.assign({}, history.state, { y: getScroll() }), '', location.href);
     document.body.classList.add('detail-open');
-    history.pushState({ detail: true }, '', location.href);
+    history.pushState({ detail: true }, '', urlOf());
   }
-  function closeDetail(fromPop) {
-    if (!document.body.classList.contains('detail-open')) return;
-    document.body.classList.remove('detail-open');
-    if (!fromPop && history.state && history.state.detail) history.back();
+  function closeDetail() {
+    if (state.view === 'map' && !MOBILE.matches) { state.sel = null; render(); return; }
+    if (history.state && history.state.detail) history.back();
+    else { document.body.classList.remove('detail-open'); if (state.view === 'map') state.sel = null; render(); }
   }
-  window.addEventListener('popstate', () => closeDetail(true));
 
-  /* ---------- URL hash ---------- */
-  function writeHash() {
+  /* ---------- URL ---------- */
+  function hashOf(withSel) {
     const p = new URLSearchParams();
-    if (state.journey !== 'all' && state.journey !== 'shared') p.set('j', state.journey);
-    if (state.view === 'map') p.set('v', 'map');
-    if (state.view === 'map' && histMode()) p.set('my', String(curYear()));
-    if (state.journey === 'shared') p.set('mine', state.shared.join(','));
-    if (state.eras.size) p.set('era', [...state.eras].join(','));
-    if (state.regions.size) p.set('r', [...state.regions].join(','));
-    if (state.themes.size) p.set('t', [...state.themes].join(','));
-    if (state.kinds.size) p.set('k', [...state.kinds].join(','));
-    if (state.q) p.set('q', el.q.value.trim());
-    if (state.sel) p.set('e', state.sel);
-    const hash = p.toString();
-    const url = location.pathname + location.search + (hash ? '#' + hash : '');
-    history.replaceState(history.state, '', url);
+    if (state.view === 'map') {
+      p.set('v', 'map');
+      if (state.journey.startsWith('c:')) p.set('j', state.journey);
+      if (histMode()) p.set('my', String(curYear()));
+    } else if (state.view === 'list') {
+      if (state.journey === 'all') p.set('v', 'world');
+      else if (state.journey === 'shared') p.set('mine', state.shared.join(','));
+      else p.set('j', state.journey);
+      if (state.eras.size) p.set('era', [...state.eras].join(','));
+      if (state.regions.size) p.set('r', [...state.regions].join(','));
+      if (state.themes.size) p.set('t', [...state.themes].join(','));
+      if (state.kinds.size) p.set('k', [...state.kinds].join(','));
+      if (state.q) p.set('q', state.q);
+    }
+    // บนมือถือใส่รหัสเหตุการณ์เฉพาะตอนเปิดอ่าน ลิงก์ที่แชร์จึงเปิดตรงหน้าที่ผู้ส่งเห็น
+    if (withSel && state.sel && (!MOBILE.matches || document.body.classList.contains('detail-open'))) p.set('e', state.sel);
+    return p.toString();
   }
+  function urlOf() {
+    const h = hashOf(true);
+    return location.pathname + location.search + (h ? '#' + h : '');
+  }
+  const writeHash = () => history.replaceState(history.state, '', urlOf());
 
   function readHash() {
     const p = new URLSearchParams(location.hash.slice(1));
     const list = (k, valid) => (p.get(k) || '').split(',').filter((x) => x && valid(x));
     const j = p.get('j');
+    state.journey = 'all'; state.shared = []; state.sel = null; state.q = ''; clearFacets();
     if (j && (j === 'mine' || D.journeys.some((x) => x.id === j) || (j.startsWith('c:') && C_BY.has(j.slice(2))))) state.journey = j;
-    if (p.get('v') === 'map') state.view = 'map';
-    const my = H_YEARS.indexOf(Number(p.get('my')));
-    if (p.has('my') && my >= 0) LMAP.yearIdx = my;
     const shared = list('mine', (id) => BY_ID.has(id));
     if (shared.length) {
       if (shared.join() === state.mine.join()) state.journey = 'mine';
       else { state.shared = shared; state.journey = 'shared'; }
     }
+    // ลิงก์รุ่นก่อนไม่มี v สำหรับเส้นเวลารวม: ถ้ามีเหตุการณ์หรือตัวกรองให้เปิดเส้นเวลา
+    const v = p.get('v');
+    state.view = v === 'map' ? 'map' : v === 'world' || state.journey !== 'all' || ['e', 'era', 'r', 't', 'k', 'q'].some((k) => p.get(k)) ? 'list' : 'countries';
+    const my = H_YEARS.indexOf(Number(p.get('my')));
+    LMAP.yearIdx = state.view === 'map' && p.has('my') && my >= 0 ? my : H_YEARS.length;
     list('era', (x) => ERA_BY_ID.has(x)).forEach((x) => state.eras.add(x));
     list('r', (x) => x in D.regions).forEach((x) => state.regions.add(x));
     list('t', (x) => x in D.themes).forEach((x) => state.themes.add(x));
     list('k', (x) => x in KIND_LABEL).forEach((x) => state.kinds.add(x));
-    const q = p.get('q');
-    if (q) { el.q.value = q; state.q = q.trim().toLowerCase(); }
+    state.q = (p.get('q') || '').trim().toLowerCase(); el.q.value = state.q;
     const e = p.get('e');
     if (e && BY_ID.has(e)) state.sel = e;
   }
+  // เนื้อหาละเอียดที่ URL อ้างถึง ต้องโหลดก่อนอ่าน hash เพื่อให้ตรวจรหัสรายการได้
+  function neededFull() {
+    const p = new URLSearchParams(location.hash.slice(1));
+    const need = new Set();
+    const j = p.get('j') || '';
+    if (j.startsWith('c:') && FULL_INDEX[j.slice(2)]) need.add(j.slice(2));
+    [...state.mine, p.get('e') || '', ...(p.get('mine') || '').split(',')].forEach((id) => { const c = fullCodeOf(id); if (c) need.add(c); });
+    if (p.get('q')) Object.keys(FULL_INDEX).forEach((c) => need.add(c));
+    return [...need];
+  }
+  window.addEventListener('popstate', () => {
+    const wasOpen = document.body.classList.contains('detail-open');
+    const open = !!(history.state && history.state.detail);
+    const y = (history.state && history.state.y) || 0;
+    document.body.classList.remove('side-open');
+    if (isFull()) exitFull();
+    closeSearch();
+    // ปิดหน้ารายละเอียดบนมือถือ: รายการข้างหลังยังเป็นชุดเดิม ไม่ต้องวาดใหม่
+    const bare = new URLSearchParams(location.hash.slice(1)); bare.delete('e');
+    if (wasOpen && !open && bare.toString() === hashOf(false)) {
+      document.body.classList.remove('detail-open');
+      if (state.view === 'map') state.sel = null;
+      writeHash();
+      return;
+    }
+    stopPlay();
+    loadFull(neededFull(), () => {
+      readHash();
+      document.body.classList.toggle('detail-open', open && MOBILE.matches);
+      render({ scroll: y });
+    });
+  });
 
-  /* ---------- actions ---------- */
-  function toggleSet(set, id) { set.has(id) ? set.delete(id) : set.add(id); }
-
+  /* ---------- Journey ---------- */
   function commitMine() {
     state.mine = [...new Set(state.mine)].filter((id) => BY_ID.has(id)).sort((a, b) => BY_ID.get(a).y - BY_ID.get(b).y);
     writeStore();
   }
-
   function toggleSave(id) {
     const i = state.mine.indexOf(id);
     if (i >= 0) state.mine.splice(i, 1);
     else state.mine.push(id);
     commitMine();
+    render({ scroll: getScroll() });
+    if (!state.sel) document.body.classList.remove('detail-open');
   }
 
   async function share() {
@@ -1305,10 +1390,10 @@
       try { ok = document.execCommand('copy'); } catch (__) { ok = false; }
       ta.remove();
     }
-    state.shareMsg = ok ? 'คัดลอกแล้ว' : 'คัดลอกไม่สำเร็จ';
-    render();
+    const say = (t) => { state.shareMsg = t; const n = el.list.querySelector('.share-status'); if (n) n.textContent = t; };
+    say(ok ? 'คัดลอกแล้ว' : 'คัดลอกไม่สำเร็จ');
     clearTimeout(share.t);
-    share.t = setTimeout(() => { state.shareMsg = ''; render(); }, 2400);
+    share.t = setTimeout(() => say(''), 2400);
   }
 
   function step(dir) {
@@ -1319,142 +1404,173 @@
     if (n) select(n.id, { reveal: true });
   }
 
+  /* ---------- ค้นหา: พิมพ์แล้วเห็นประเทศและเหตุการณ์ที่ตรงทันที โดยหน้าที่อ่านอยู่ไม่เปลี่ยน ---------- */
+  let sIdx = -1;
+  const typed = () => el.q.value.trim().toLowerCase();
+  const hayTitle = (e) => (e.title + ' ' + (e.aka || '')).toLowerCase();
+  function countryHits(q) {
+    const rank = (c) => {
+      const th = c.th.toLowerCase(), en = c.en.toLowerCase();
+      if (th === q || en === q || c.code.toLowerCase() === q) return 0;
+      return th.startsWith(q) || en.startsWith(q) ? 1 : th.includes(q) || en.includes(q) ? 2 : 9;
+    };
+    return COUNTRIES.map((c) => [rank(c), c]).filter(([r]) => r < 9)
+      .sort((a, b) => a[0] - b[0] || a[1].th.localeCompare(b[1].th, 'th')).map((x) => x[1]);
+  }
+  function renderResults() {
+    const q = typed();
+    sIdx = -1; el.q.removeAttribute('aria-activedescendant');
+    if (!q) { closePanel(); return; }
+    const cs = countryHits(q).slice(0, 4);
+    const all = searchPool().filter((e) => hit(e, q));
+    // ชื่อเรื่องที่ตรงคำค้นมาก่อน แล้วจึงเรียงตามเวลา
+    const top = all.map((e) => [hayTitle(e).includes(q) ? 0 : 1, e]).sort((a, b) => a[0] - b[0] || a[1].y - b[1].y).slice(0, 6).map((x) => x[1]);
+    let i = 0;
+    const row = (action, id, a, b) => `<button type="button" role="option" aria-selected="false" id="so${i++}" tabindex="-1" class="sr-row" data-action="${action}" data-id="${esc(id)}"><span>${a}</span><small>${b}</small></button>`;
+    const pending = Object.keys(FULL_INDEX).some((c) => !FULL[c]);
+    el.sres.innerHTML =
+      (cs.length ? '<div class="sr-h">ประเทศ</div>' + cs.map((c) => row('country', c.code, esc(c.th), esc(c.en) + ', ' + num(totalOf(c.code)) + ' รายการ')).join('') : '') +
+      (top.length ? '<div class="sr-h">เหตุการณ์และบุคคล</div>' + top.map((e) => row('open-event', e.id, esc(e.title), esc(primaryYear(e)) + ', ' + esc(placeText(e)))).join('') : '') +
+      (all.length > top.length ? row('search-all', '', 'ดูผลลัพธ์ทั้งหมด', num(all.length) + ' รายการ') : '') +
+      (!cs.length && !top.length ? `<p class="sr-none">${pending ? 'กำลังค้นหา' : 'ไม่พบคำนี้ ลองคำที่สั้นลง ชื่อภาษาอังกฤษ หรือเลขปี'}</p>` : '');
+    el.sres.hidden = false; el.q.setAttribute('aria-expanded', 'true');
+  }
+  function closePanel() { el.sres.hidden = true; el.q.setAttribute('aria-expanded', 'false'); sIdx = -1; }
+  function closeSearch() { closePanel(); document.body.classList.remove('search-open'); el.q.blur(); }
+  function openSearch() { document.body.classList.add('search-open'); el.q.focus(); el.q.select(); }
+  function moveResult(d) {
+    const rows = [...el.sres.querySelectorAll('.sr-row')];
+    if (el.sres.hidden || !rows.length) return;
+    sIdx = sIdx < 0 ? (d > 0 ? 0 : rows.length - 1) : (sIdx + d + rows.length) % rows.length;
+    rows.forEach((r, k) => r.setAttribute('aria-selected', String(k === sIdx)));
+    el.q.setAttribute('aria-activedescendant', rows[sIdx].id);
+    rows[sIdx].scrollIntoView({ block: 'nearest' });
+  }
+  function searchAll() {
+    const q = typed(); if (!q) return;
+    loadFull(Object.keys(FULL_INDEX), () => go(() => { toList('all'); state.q = q; el.q.value = q; }));
+  }
+  let qTimer;
+  el.q.addEventListener('input', () => {
+    clearTimeout(qTimer);
+    qTimer = setTimeout(() => {
+      renderResults();
+      if (typed().length >= 2) loadFull(Object.keys(FULL_INDEX), () => { if (document.activeElement === el.q && sIdx < 0) renderResults(); });
+    }, 120);
+  });
+  el.q.addEventListener('focus', () => { if (typed()) renderResults(); });
+  el.q.addEventListener('keydown', (ev) => {
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); moveResult(ev.key === 'ArrowDown' ? 1 : -1); }
+    else if (ev.key === 'Escape') { el.q.value = state.q; closeSearch(); }
+    else if (ev.key === 'Enter') {
+      ev.preventDefault();
+      clearTimeout(qTimer);
+      const rows = el.sres.querySelectorAll('.sr-row');
+      if (sIdx >= 0 && rows[sIdx]) { rows[sIdx].click(); return; }
+      const c = typed() && countryHits(typed())[0];
+      if (c && [c.th, c.en, c.code].some((n) => n.toLowerCase() === typed())) openCountry(c.code); else searchAll();
+    }
+  });
+  document.addEventListener('pointerdown', (ev) => { if (!el.search.contains(ev.target)) closePanel(); });
+
+  /* ---------- actions ---------- */
+  const openCountry = (code) => go(() => toList('c:' + code));
+  // เปิดเหตุการณ์จากที่อื่น: ใช้บริบทของมันเอง (ประเทศของเหตุการณ์ หรือเส้นเวลาโลก)
+  function openEvent(id) {
+    const e = BY_ID.get(id); if (!e) return;
+    go(() => { toList(e.countries[0] ? 'c:' + e.countries[0] : 'all'); state.sel = id; },
+      { reveal: true, after: () => { if (MOBILE.matches) openDetail(); } });
+  }
+
   document.addEventListener('click', (ev) => {
     const t = ev.target.closest('[data-action]');
     if (!t || t.disabled) return;
+    if (t.tagName === 'A') {
+      if (ev.metaKey || ev.ctrlKey || ev.shiftKey) return; // เปิดแท็บใหม่ตามปกติ
+      ev.preventDefault();
+    }
     const { action, id, key } = t.dataset;
     switch (action) {
-      case 'home':
-        ev.preventDefault();
-        state.journey = 'all'; state.eras.clear(); state.regions.clear(); state.themes.clear(); state.kinds.clear();
-        state.q = ''; el.q.value = ''; state.sel = null;
-        el.list.scrollTop = 0; render(); break;
       case 'tab':
-        if (isFull()) exitFull();
-        if (id === 'map') state.view = 'map';
-        else if (id === 'mine') { state.view = 'list'; if (state.journey !== 'shared') state.journey = 'mine'; }
-        else { state.view = 'list'; if (state.journey === 'mine' || state.journey === 'shared') state.journey = 'all'; }
-        state.sel = null; state.shareMsg = ''; document.body.classList.remove('filters-open'); closeDetail();
-        el.list.scrollTop = 0; render(); break;
-      case 'journey':
-        state.journey = id; state.view = 'list'; state.sel = null; state.shareMsg = ''; state.kinds.clear();
-        el.list.scrollTop = 0; render(); break;
-      case 'country':
-        if (isFull()) exitFull();
-        state.journey = 'c:' + id; state.view = 'list'; state.sel = null; state.kinds.clear();
-        state.cq = ''; if (el.cq) el.cq.value = '';
-        document.body.classList.remove('filters-open'); closeDetail();
-        loadFull([id], () => { el.list.scrollTop = 0; render(); }); break;
-      case 'open-map':
-        state.view = 'map'; document.body.classList.remove('filters-open'); closeDetail();
-        el.list.scrollTop = 0; render(); break;
+        go(() => {
+          if (id === 'countries') { toList('all'); state.view = 'countries'; }
+          else if (id === 'map') { state.view = 'map'; state.sel = null; state.journey = 'all'; }
+          else toList(id === 'world' ? 'all' : id === 'stories' ? firstStory : 'mine');
+        }); break;
+      case 'region': go(() => { toList('all'); state.view = 'countries'; }, { after: () => jumpTo(id) }); break;
+      case 'journey': go(() => toList(id)); break;
+      case 'country': openCountry(id); break;
+      case 'open-map': go(() => { state.view = 'map'; state.sel = null; state.journey = 'c:' + id; }); break;
+      case 'jump': jumpTo(id); break;
+      case 'facet':
+        if (state[key].has(id)) state[key].delete(id); else state[key].add(id);
+        render({ scroll: 0 }); break;
+      case 'clear-facets': clearFacets(); render({ scroll: 0 }); break;
+      case 'toggle-filters': document.body.classList.toggle('side-open'); break;
+      case 'skip': el.list.focus(); break;
+      case 'search-open': openSearch(); break;
+      case 'search-close': el.q.value = state.q; closeSearch(); break;
+      case 'search-all': searchAll(); break;
+      case 'open-event': openEvent(id); break;
+      case 'select': select(id, { open: true }); break;
+      case 'goto':
+        if (state.view === 'list' && visibleEvents().some((e) => e.id === id)) select(id, { reveal: true });
+        else openEvent(id);
+        break;
+      case 'save': toggleSave(state.sel); break;
+      case 'save-all': state.mine.push(...baseEvents().map((e) => e.id)); commitMine(); render(); break;
+      case 'adopt': go(() => { state.mine.push(...state.shared); commitMine(); state.shared = []; toList('mine'); }); break;
+      case 'share': share(); break;
+      case 'close-detail': closeDetail(); break;
       case 'map-layer': setLayer(id); break;
       case 'map-full': toggleFull(); break;
       case 'map-3d': toggle3d(); break;
       case 'map-globe': toggleGlobe(); break;
       case 'map-play': togglePlay(); break;
-      case 'map-step':
-        if (LMAP.playing) { clearInterval(LMAP.playing); LMAP.playing = null; }
-        setYearIdx(LMAP.yearIdx + Number(id)); break;
+      case 'map-step': stopPlay(); setYearIdx(LMAP.yearIdx + Number(id)); break;
       case 'map-pick': pickResult(t.dataset.t, id); break;
-      case 'map-event':
-        if (isFull()) exitFull();
-        select(id, { open: true }); break;
-      case 'facet': toggleSet(state[key], id); el.list.scrollTop = 0; render(); break;
-      case 'clear-facet': state[key].clear(); el.list.scrollTop = 0; render(); break;
-      case 'only':
-        state[key].clear(); state[key].add(id);
-        closeDetail(); el.list.scrollTop = 0; render({ reveal: true }); break;
-      case 'clear-all':
-        state.eras.clear(); state.regions.clear(); state.themes.clear(); state.kinds.clear(); state.q = ''; el.q.value = '';
-        render({ reveal: true }); break;
-      case 'select': select(id, { open: true }); break;
-      case 'goto':
-        if (!visibleEvents().some((e) => e.id === id)) {
-          // เหตุการณ์ที่เชื่อมโยงอาจอยู่นอกเส้นทาง/ตัวกรองปัจจุบัน: เปิดในบริบทของมัน (ประเทศของรายการละเอียด หรือเส้นเวลารวม)
-          const target = BY_ID.get(id);
-          const code = target && target.kind && target.countries[0];
-          state.journey = code && FULL[code] ? 'c:' + code : 'all';
-          state.eras.clear(); state.regions.clear(); state.themes.clear(); state.kinds.clear(); state.q = ''; el.q.value = '';
-        }
-        select(id, { reveal: true }); break;
-      case 'start': {
-        const items = visibleEvents();
-        if (items.length) select(items[0].id, { reveal: true, open: true });
-        break;
-      }
-      case 'save': toggleSave(state.sel); render(); break;
-      case 'save-all': {
-        state.mine.push(...baseEvents().map((e) => e.id)); commitMine();
-        render(); break;
-      }
-      case 'adopt':
-        state.mine.push(...state.shared); commitMine();
-        state.shared = []; state.journey = 'mine'; render(); break;
-      case 'share': share(); break;
-      case 'toggle-filters': document.body.classList.toggle('filters-open'); render(); break;
-      case 'close-detail': closeDetail(); break;
+      case 'map-event': if (isFull()) exitFull(); select(id, { open: true }); break;
     }
   });
 
   document.addEventListener('change', (ev) => {
-    const sel = ev.target.closest('select[data-jump="period"]');
-    if (!sel || !sel.value) return;
-    const head = el.list.querySelector(`.era-head[data-period="${sel.value}"]`);
-    if (head) {
-      const first = head.nextElementSibling && head.nextElementSibling.querySelector('.ev');
-      head.scrollIntoView({ block: 'start' });
-      if (first) select(first.dataset.id);
-    }
-    sel.value = '';
+    const s = ev.target;
+    if (s.matches('select[data-jump]') && s.value) { jumpTo(s.value); s.value = ''; }
+    if (s.matches('select[data-story]')) { const id = s.value; go(() => toList(id)); }
   });
 
   document.querySelectorAll('.seg button[data-cal]').forEach((b) => b.addEventListener('click', () => {
-    state.cal = b.dataset.cal; writeStore(); render();
+    const y = getScroll();
+    state.cal = b.dataset.cal; writeStore(); render({ scroll: y });
   }));
 
-
-  let qTimer;
-  el.q.addEventListener('input', () => {
-    clearTimeout(qTimer);
-    qTimer = setTimeout(() => {
-      state.q = el.q.value.trim().toLowerCase(); el.list.scrollTop = 0;
-      if (state.q.length >= 2) loadFull(Object.keys(FULL_INDEX), render); else render();
-    }, 120);
-  });
-
   document.addEventListener('keydown', (ev) => {
-    const typing = ev.target.matches('input, textarea');
-    if (typing) {
-      if (ev.key === 'Escape') { el.q.value = ''; state.q = ''; el.q.blur(); render(); }
-      if (ev.key === 'Enter') { el.q.blur(); revealSelected(); }
-      return;
-    }
-    if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if (ev.target.matches('input, textarea, select') || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    const inList = state.view === 'list';
     switch (ev.key) {
-      case '/': ev.preventDefault(); el.q.focus(); el.q.select(); break;
-      case 'ArrowDown': case 'j': ev.preventDefault(); step(1); break;
-      case 'ArrowUp': case 'k': ev.preventDefault(); step(-1); break;
-      case 's': case 'S': case 'ห': if (state.sel) { toggleSave(state.sel); render(); } break;
-      case 'Escape': if (isFull()) exitFull(); else closeDetail(); break;
+      case '/': ev.preventDefault(); openSearch(); break;
+      case 'ArrowDown': case 'j': if (inList) { ev.preventDefault(); step(1); } break;
+      case 'ArrowUp': case 'k': if (inList) { ev.preventDefault(); step(-1); } break;
+      case 's': case 'S': case 'ห': if (state.sel) toggleSave(state.sel); break;
+      case 'Escape':
+        if (isFull()) exitFull();
+        else if (document.body.classList.contains('side-open')) document.body.classList.remove('side-open');
+        else if (document.body.classList.contains('detail-open') || (state.view === 'map' && state.sel)) closeDetail();
+        break;
       case 'f': case 'F': case 'ด': if (state.view === 'map' && LMAP.stage) toggleFull(); break;
     }
   });
+  MOBILE.addEventListener('change', () => { document.body.classList.remove('detail-open', 'side-open'); render(); });
 
   /* ---------- start ---------- */
-  initFilters();
-  // โหลดเนื้อหาละเอียดที่ลิงก์หรือ Journey อ้างถึงก่อนอ่าน hash เพื่อให้รหัสรายการตรวจสอบได้
-  (function boot() {
-    const p = new URLSearchParams(location.hash.slice(1));
-    const need = new Set();
-    const j = p.get('j') || '';
-    if (j.startsWith('c:') && FULL_INDEX[j.slice(2)]) need.add(j.slice(2));
-    [...state.mine, p.get('e') || '', ...(p.get('mine') || '').split(',')].forEach((id) => { const c = fullCodeOf(id); if (c) need.add(c); });
-    if (p.get('q')) Object.keys(FULL_INDEX).forEach((c) => need.add(c));
-    loadFull([...need], () => {
-      state.mine = state.mine.filter((id) => BY_ID.has(id));
-      readHash();
-      render({ reveal: true });
-    });
-  })();
+  history.scrollRestoration = 'manual';
+  loadFull(neededFull(), () => {
+    state.mine = state.mine.filter((id) => BY_ID.has(id));
+    readHash();
+    const direct = state.sel;
+    const wasDetail = history.state && history.state.detail;
+    if (MOBILE.matches && wasDetail) document.body.classList.add('detail-open');
+    render({ reveal: true });
+    if (direct && MOBILE.matches && !wasDetail) openDetail();
+  });
 })();

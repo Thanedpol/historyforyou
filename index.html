@@ -21,38 +21,40 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- ข้อความไทย/อังกฤษ: Anuphan · ตัวเลข: Kanit (โหลดเฉพาะ 0-9 ด้วย text=) -->
-  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&text=0123456789&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.1/maplibre-gl.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600&text=0123456789&display=swap" rel="stylesheet">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
+  <button type="button" class="skip" data-action="skip">ข้ามไปเนื้อหา</button>
   <header class="top">
-    <a class="brand" href="#" data-action="home">ลำดับกาล</a>
-    <nav class="nav" id="nav" aria-label="มุมมองหลัก"></nav>
-    <label class="search">
+    <a class="brand" href="#" data-action="tab" data-id="countries">ลำดับกาล</a>
+    <nav class="nav" id="nav" aria-label="เมนูหลัก"></nav>
+    <div class="search" id="search" role="search">
       <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4 4"/></svg>
-      <input id="q" type="search" autocomplete="off" placeholder="ค้นหาเหตุการณ์ บุคคล สถานที่ หรือปี" aria-label="ค้นหาเหตุการณ์">
+      <input id="q" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sres" aria-autocomplete="list" placeholder="ค้นหาประเทศ เหตุการณ์ บุคคล หรือปี" aria-label="ค้นหาประเทศ เหตุการณ์ บุคคล หรือปี">
       <kbd aria-hidden="true">/</kbd>
-    </label>
+      <button type="button" class="search-close" data-action="search-close">ปิด</button>
+      <div class="sres" id="sres" role="listbox" aria-label="ผลการค้นหา" hidden></div>
+    </div>
+    <button type="button" class="btn search-open" data-action="search-open">ค้นหา</button>
     <div class="seg" role="group" aria-label="ระบบศักราช">
       <button type="button" data-cal="ce">ค.ศ.</button>
       <button type="button" data-cal="be">พ.ศ.</button>
     </div>
   </header>
 
-  <main class="layout">
-    <aside class="filters" id="filters" aria-label="ตัวกรอง"></aside>
-    <section class="list" id="list" aria-label="เส้นเวลา"></section>
-    <article class="detail" id="detail" aria-live="polite"></article>
-  </main>
+  <div class="layout" id="layout" data-view="countries">
+    <aside class="side" id="side" aria-label="สารบัญและตัวกรอง"></aside>
+    <main class="list" id="list" tabindex="-1"></main>
+    <article class="detail" id="detail" aria-label="รายละเอียดเหตุการณ์"></article>
+  </div>
 
   <script src="data/events.js"></script>
   <script src="data/world.js"></script>
-  <script src="data/borders.js"></script>
   <script src="data/history/index.js"></script>
   <script src="data/full/index.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.1/maplibre-gl.min.js"></script>
   <script src="data/countries/sea.js"></script>
   <script src="data/countries/eas.js"></script>
   <script src="data/countries/sas.js"></script>
