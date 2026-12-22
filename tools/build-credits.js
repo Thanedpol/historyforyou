@@ -14,7 +14,7 @@ const rows = M.files.slice().sort((a, b) => a[0].localeCompare(b[0])).map(([name
   const [lic, url] = M.lic[l];
   return `<tr><td>${link('https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(name.replace(/ /g, '_')), name.replace(/\.\w+$/, ''))}</td><td>${esc(by)}</td><td>${url ? link(url, lic) : esc(lic)}</td></tr>`;
 }).join('\n');
-const vids = Object.entries(M.yt).map(([id, [t, ch]]) => `<tr><td>${link('https://www.youtube.com/watch?v=' + id, t)}</td><td>${esc(ch)}</td></tr>`).join('\n');
+const vids = Object.entries(M.yt).map(([id, [t, ch, , url]]) => `<tr><td>${link('https://www.youtube.com/watch?v=' + id, t)}</td><td>${link(url, ch)}</td></tr>`).join('\n');
 fs.writeFileSync(path.join(root, 'credits.html'), `<!DOCTYPE html>
 <html lang="th">
 <head>

@@ -21,6 +21,8 @@
   const EVENTS = D.events.slice().sort((a, b) => a.y - b.y);
   const BY_ID = new Map(EVENTS.map((e) => [e.id, e]));
   const ERA_BY_ID = new Map(D.eras.map((x) => [x.id, x]));
+  // ชื่อที่คนไทยเรียกกัน นอกเหนือจากชื่อทางการ
+  const AKA = { GB: 'อังกฤษ บริเตน สกอตแลนด์ เวลส์ uk england britain', US: 'อเมริกา usa', MM: 'พม่า burma', NL: 'ฮอลแลนด์ ฮอลันดา holland', KR: 'เกาหลี korea', KP: 'เกาหลี korea', TH: 'สยาม siam', CI: 'ไอวอรีโคสต์ ไอวอรี่โคสต์ ivory coast', SZ: 'สวาซิแลนด์ swaziland', CZ: 'เช็ก czech republic', CD: 'คองโก ซาอีร์ zaire congo', CG: 'คองโก congo', TL: 'ติมอร์ตะวันออก east timor', IR: 'เปอร์เซีย persia', LK: 'ลังกา ซีลอน ceylon', AE: 'ยูเออี ดูไบ uae dubai', TR: 'ตุรกี ตุรเคีย türkiye turkey', MK: 'มาซิโดเนีย macedonia', CV: 'กาบูเวร์ดี เคปเวิร์ด cape verde', TW: 'ฟอร์โมซา formosa', VA: 'วาติกัน vatican', RU: 'โซเวียต soviet' };
   const REGION_IDS = Object.keys(D.regions).filter((r) => r !== 'glb');
   // สีประจำภูมิภาค แบบแอตลาส: ใช้เหมือนกันทั้งดัชนี หน้าประเทศ เส้นเวลา และแผนที่ ตัวอักษรขาวอ่านได้บนทุกสี (คอนทราสต์ 5.3 ขึ้นไป)
   // ภาพและวิดีโอ (data/media.js): ใช้เฉพาะภาพที่สัญญาอนุญาตเปิดให้ใช้ซ้ำ ทุกภาพมีผู้สร้าง สัญญา และลิงก์ต้นทาง
@@ -38,6 +40,8 @@
   const refOf = (e) => e.src || MEDIA.ref[e.id] || '';
   // ภาพย่อ: ถ้าโหลดไม่ได้ให้ซ่อน พื้นที่ยังเท่าเดิม
   const thumb = (id, width, cls) => { const m = imgOf(id); return m ? `<img class="${cls}" src="${imgURL(m, width)}" alt="" loading="lazy" decoding="async" data-img>` : ''; };
+  // เครดิตย่อใต้ภาพเล็ก: ผู้สร้างและสัญญา กดไปหน้าต้นทางได้
+  const credit = (id, cls, attrs) => { const m = imgOf(id); return m ? `<a class="${cls}" href="${filePage(m)}" target="_blank" rel="noopener" title="ภาพ: ${esc(m.by)}, ${esc(m.lic[0])}, Wikimedia Commons" ${attrs || ''}><span>ภาพ: ${esc(m.by)}</span><span>${esc(m.lic[0])}</span></a>` : ''; };
   document.addEventListener('error', (ev) => { if (ev.target.matches && ev.target.matches('img[data-img]')) ev.target.classList.add('is-off'); }, true);
 
   const TONES = { sea: '#00756b', eas: '#b8322a', sas: '#a85400', mde: '#7a3e8f', cas: '#7d6608', eur: '#2f4fa8', afr: '#4a7212', ame: '#a62d5c', oce: '#00719c', glb: '#2c3b91' };
@@ -70,6 +74,7 @@
     shared: [],
     eras: new Set(), regions: new Set(), themes: new Set(), kinds: new Set(),
     q: '', sel: null, shareMsg: '',
+    cf: { q: '', r: '', era: '', t: '', s: '' },   // ค้นหาและกรองดัชนีประเทศหน้าแรก
     last: stored.last && stored.last.hash ? stored.last : null   // เรื่องล่าสุดที่เปิดอ่าน { hash, title, page, pos }
   };
 
@@ -301,7 +306,9 @@
   function renderSide(groups, total) {
     let html = '';
     if (state.view === 'countries') {
-      html = jumpGroup('ภูมิภาค', REGION_IDS.map((r) => ({ id: r, name: D.regions[r], n: COUNTRIES.filter((c) => c.r === r).length })));
+      const cs = filteredCountries();
+      const rows = REGION_IDS.map((r) => ({ id: r, name: D.regions[r], n: cs.filter((c) => c.r === r).length })).filter((r) => r.n);
+      if (rows.length) html = jumpGroup('ภูมิภาค', rows);
     } else if (state.view === 'list' && baseEvents().length) {
       if (currentPreset()) {
         html += `<nav class="s-group" aria-label="เรื่องเล่า"><h2>เรื่องเล่า</h2>${D.journeys.map((j) =>
@@ -357,24 +364,66 @@
   };
   const axisText = (y) => (y < 0 ? (state.cal === 'ce' ? num(-y) + ' ปีก่อน ค.ศ.' : num(-y - 543) + ' ปีก่อน พ.ศ.') : (y === 1 ? (state.cal === 'ce' ? 'ค.ศ. ' : 'พ.ศ. ') : '') + (state.cal === 'ce' ? y : y + 543));
   function renderCountries() {
-    const axis = AXIS.slice(0, -1).map(([y, p]) => `<span style="left:${p}%">${axisText(y)}</span>`).join('');
     const last = state.last;
     const stories = D.journeys.map((j) => {
       const ev = j.ids.map((id) => BY_ID.get(id)).filter(Boolean);
-      return `<li><a class="story" ${tone(STORY_TONES[j.id] || TONES.glb)} href="#j=${j.id}" data-action="journey" data-id="${j.id}">${thumb(STORY_IMG[j.id] || j.ids[0], 500, 'story-img')}<b>${esc(j.name)}</b><span>${esc(j.desc)}</span>${stripOf(ev.map((e) => e.y), 'on-tone')}<small>${ev.length} เหตุการณ์</small></a></li>`;
+      const pic = STORY_IMG[j.id] || j.ids[0];
+      return `<li class="story" ${tone(STORY_TONES[j.id] || TONES.glb)}>${thumb(pic, 500, 'story-img')}${credit(pic, 'story-credit')}<a class="story-link" href="#j=${j.id}" data-action="journey" data-id="${j.id}">${esc(j.name)}</a><span class="story-desc">${esc(j.desc)}</span>${stripOf(ev.map((e) => e.y), 'on-tone')}<small>${ev.length} เหตุการณ์</small></li>`;
     }).join('');
     let html = `<header class="intro"><h1>อยากอ่านประวัติศาสตร์เรื่องไหน</h1>
       <p class="intro-sub">เริ่มจากเรื่องเล่าสั้น ๆ หรือเลือกจาก ${COUNTRIES.length} ประเทศด้านล่าง</p></header>
       ${last ? `<a class="resume" href="#${esc(last.hash)}" data-action="resume"><span>อ่านต่อจากครั้งก่อน</span><b>${esc(last.title)}</b><small>${esc(last.page)}</small>${icon.right}</a>` : ''}
       <section class="stories" aria-label="เรื่องเล่า"><h2>เรื่องเล่า</h2><ul>${stories}</ul></section>
-      <div class="ct-intro"><h2>เลือกจากประเทศ</h2><p>แถบในแต่ละแถวคือช่วงเวลาที่มีเรื่องให้อ่าน ยิ่งสูงยิ่งมีมาก</p></div>${barHTML('ไปที่ภูมิภาค', REGION_IDS.map((r) => [r, D.regions[r]]), '')}`;
-    REGION_IDS.forEach((r) => {
-      const cs = COUNTRIES.filter((c) => c.r === r).sort((a, b) => a.th.localeCompare(b.th, 'th'));
-      html += `<section class="ct" data-group="${r}" ${tone(TONES[r])}><div class="ct-head ct-grid"><h2>${D.regions[r]}</h2><span class="ct-cap">เมืองหลวง</span><span class="ct-axis" aria-hidden="true">${axis}</span><span class="ct-n">รายการ</span></div>
-        <ul>${cs.map((c) => `<li><a class="ct-row ct-grid" href="#j=c:${c.code}" data-action="country" data-id="${c.code}">
+      <div class="ct-intro"><h2>เลือกจากประเทศ</h2><p>แถบในแต่ละแถวคือช่วงเวลาที่มีเรื่องให้อ่าน ยิ่งสูงยิ่งมีมาก</p></div>${filterBarHTML()}<div id="ct-body"></div>`;
+    el.list.innerHTML = html + '<footer class="foot"><a href="credits.html">เครดิตและสัญญาอนุญาตของภาพและวิดีโอทั้งหมด</a></footer>';
+    renderTable();
+  }
+
+  /* ----- ค้นหาและกรองประเทศ: เห็นผลทันที ใช้ร่วมกันได้ทุกตัว และจำไว้ใน URL ----- */
+  function filterBarHTML() {
+    const f = state.cf;
+    const sel = (key, label, first, opts) => `<select data-cf="${key}" aria-label="${label}"><option value="">${first}</option>${opts.map(([v, t]) => `<option value="${v}" ${f[key] === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+    return `<div class="cf" role="search" aria-label="ค้นหาและกรองประเทศ">
+      <label class="cf-q"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4 4"/></svg><input id="cfq" type="search" autocomplete="off" placeholder="ชื่อประเทศหรือเมืองหลวง" aria-label="ค้นหาประเทศจากชื่อหรือเมืองหลวง" value="${esc(f.q)}"></label>
+      ${sel('r', 'ภูมิภาค', 'ทุกภูมิภาค', REGION_IDS.map((r) => [r, D.regions[r]]))}
+      ${sel('era', 'ช่วงเวลาที่มีเรื่องให้อ่าน', 'ทุกช่วงเวลา', D.eras.map((x) => [x.id, x.name + ' (' + eraRange(x) + ')']))}
+      ${sel('t', 'หัวข้อ', 'ทุกหัวข้อ', Object.entries(D.themes))}
+      ${sel('s', 'เรียงลำดับ', 'เรียงตามชื่อ', [['n', 'เรื่องมากไปน้อย']])}
+      <span class="cf-n" id="cfn" role="status"></span><button type="button" class="link-btn" id="cfx" data-action="cf-clear">ล้าง</button></div>`;
+  }
+  const NO_CF = () => ({ q: '', r: '', era: '', t: '', s: '' });
+  const countryText = (c) => [c.th, c.en, c.cap ? c.cap[0] : '', AKA[c.code] || ''].join(' ').toLowerCase();
+  function filteredCountries() {
+    const f = state.cf, q = f.q.trim().toLowerCase(), era = ERA_BY_ID.get(f.era);
+    return COUNTRIES.filter((c) => (!q || c.code.toLowerCase() === q || q.split(/\s+/).every((w) => countryText(c).includes(w))) &&
+      (!f.r || c.r === f.r) &&
+      (!era || yearsOf(c.code).some((y) => y >= era.from && y <= era.to)) &&
+      (!f.t || EV_BY_C.get(c.code).some((e) => e.themes.includes(f.t)) || ((FULL_INDEX[c.code] || {}).t || []).includes(f.t)));
+  }
+  function renderTable() {
+    const body = $('#ct-body'); if (!body) return;
+    const all = filteredCountries(), f = state.cf;
+    const axis = AXIS.slice(0, -1).map(([y, p]) => `<span style="left:${p}%">${axisText(y)}</span>`).join('');
+    // เรียงตามจำนวน: เทียบกันทั้งโลกในรายการเดียว / เรียงตามชื่อ: แยกตามภูมิภาค
+    const groups = f.s === 'n'
+      ? [['', f.r ? D.regions[f.r] : 'ทุกภูมิภาค', TONES[f.r] || TONES.glb, all.slice().sort((a, b) => totalOf(b.code) - totalOf(a.code) || a.th.localeCompare(b.th, 'th'))]]
+      : REGION_IDS.map((r) => [r, D.regions[r], TONES[r], all.filter((c) => c.r === r).sort((a, b) => a.th.localeCompare(b.th, 'th'))]);
+    let html = '';
+    groups.filter((g) => g[3].length).forEach(([r, name, col, cs]) => {
+      html += `<section class="ct" ${r ? `data-group="${r}"` : ''} ${tone(col)}><div class="ct-head ct-grid"><h2>${name}</h2><span class="ct-cap">เมืองหลวง</span><span class="ct-axis" aria-hidden="true">${axis}</span><span class="ct-n">รายการ</span></div>
+        <ul>${cs.map((c) => `<li class="ct-li" ${tone(TONES[c.r])}><a class="ct-row ct-grid" href="#j=c:${c.code}" data-action="country" data-id="${c.code}">
           <span class="ct-name">${esc(c.th)}<small>${esc(c.en)}</small></span><span class="ct-cap">${esc(c.cap ? c.cap[0] : '')}</span>${stripOf(yearsOf(c.code))}<span class="ct-n">${num(totalOf(c.code))}</span></a></li>`).join('')}</ul></section>`;
     });
-    el.list.innerHTML = html + '<footer class="foot"><a href="credits.html">เครดิตและสัญญาอนุญาตของภาพทั้งหมด</a></footer>';
+    body.innerHTML = html || '<div class="empty"><h2>ไม่พบประเทศที่ตรงกับที่เลือก</h2><p>ลองพิมพ์ชื่อสั้นลง หรือลดตัวกรอง</p><div class="intro-actions"><button type="button" class="btn btn-primary" data-action="cf-clear">ล้างการค้นหาและตัวกรอง</button></div></div>';
+    $('#cfn').textContent = num(all.length) + ' ประเทศ';
+    $('#cfx').classList.toggle('is-off', !Object.values(f).some(Boolean));
+  }
+  // เปลี่ยนตัวกรอง: วาดเฉพาะตารางกับสารบัญ ช่องพิมพ์จึงไม่หลุดโฟกัส และเลื่อนกลับไปต้นตารางถ้าเลื่อนเลยไปแล้ว
+  function applyCF() {
+    renderTable(); renderSide([], 0); writeHash();
+    const intro = el.list.querySelector('.ct-intro'), end = intro.offsetTop + intro.offsetHeight;
+    if (getScroll() > end) setScroll(end);
+    spy();
   }
 
   /* ---------- render: เส้นเวลา ---------- */
@@ -483,7 +532,7 @@
       ${yearCell(e)}<span class="ev-rail" aria-hidden="true"></span>
       <span class="ev-title">${esc(e.title)}</span>
       <span class="ev-sum">${esc(e.summary)}</span>
-      <span class="ev-meta">${metaParts(e).map((x) => `<span>${esc(x)}</span>`).join('')}</span>${thumb(e.id, 250, 'ev-img')}</button>${markBtn(e, state.mine.includes(e.id))}</li>`;
+      <span class="ev-meta">${metaParts(e).map((x) => `<span>${esc(x)}</span>`).join('')}</span>${thumb(e.id, 250, 'ev-img')}</button>${credit(e.id, 'ev-credit', 'tabindex="-1"')}${markBtn(e, state.mine.includes(e.id))}</li>`;
   }
 
   function renderList(items, groups) {
@@ -1211,7 +1260,8 @@
     const vids = (MEDIA.vid[e.id] || []).filter((v) => MEDIA.yt[v]);
     const name = refOf(e).replace(/^th:/, '') || e.title;
     const q = 'https://www.youtube.com/results?search_query=' + encodeURIComponent((/[ก-๙]/.test(e.title) && e.countries[0] === 'TH' ? e.title.replace(/[“”"]/g, '') : name) + (e.countries[0] === 'TH' ? ' ประวัติศาสตร์' : ' history documentary'));
-    return `<section class="d-sec"><h3>ดูวิดีโอ</h3>${vids.map((v) => `<div class="vid"><button type="button" class="vid-play" data-action="play-video" data-id="${v}">${icon.play}<span><b>${esc(MEDIA.yt[v][0])}</b><small>${esc(MEDIA.yt[v][1])} บน YouTube${MEDIA.yt[v][2] ? ', ' + MEDIA.yt[v][2] : ''}</small></span></button></div>`).join('')}
+    return `<section class="d-sec"><h3>ดูวิดีโอ</h3>${vids.map((v) => `<div class="vid"><button type="button" class="vid-play" data-action="play-video" data-id="${v}">${icon.play}<span><b>${esc(MEDIA.yt[v][0])}</b><small>${esc(MEDIA.yt[v][1])}${MEDIA.yt[v][2] ? ', ' + MEDIA.yt[v][2] : ''}</small></span></button></div>
+      <p class="vid-credit">วิดีโอ: <a href="${esc(MEDIA.yt[v][3])}" target="_blank" rel="noopener">${esc(MEDIA.yt[v][1])}</a>, <a href="https://www.youtube.com/watch?v=${v}" target="_blank" rel="noopener">ดูบน YouTube</a>, ลิขสิทธิ์เป็นของเจ้าของช่อง</p>`).join('')}
       <a class="d-link vid-more" href="${q}" target="_blank" rel="noopener">${vids.length ? 'ค้นหาวิดีโอเรื่องนี้เพิ่มบน YouTube' : 'ค้นหาวิดีโอเรื่องนี้บน YouTube'}</a></section>`;
   }
 
@@ -1398,6 +1448,8 @@
       if (state.themes.size) p.set('t', [...state.themes].join(','));
       if (state.kinds.size) p.set('k', [...state.kinds].join(','));
       if (state.q) p.set('q', state.q);
+    } else {
+      Object.entries(state.cf).forEach(([k, v]) => { if (v.trim()) p.set('c' + k, v.trim()); });
     }
     // บนมือถือใส่รหัสเหตุการณ์เฉพาะตอนเปิดอ่าน ลิงก์ที่แชร์จึงเปิดตรงหน้าที่ผู้ส่งเห็น
     if (withSel && state.sel && (!MOBILE.matches || document.body.classList.contains('detail-open'))) p.set('e', state.sel);
@@ -1424,6 +1476,8 @@
     const v = p.get('v');
     state.view = v === 'map' ? 'map' : v === 'world' || state.journey !== 'all' || ['e', 'era', 'r', 't', 'k', 'q'].some((k) => p.get(k)) ? 'list' : 'countries';
     const my = H_YEARS.indexOf(Number(p.get('my')));
+    const cv = (k, ok) => { const x = p.get('c' + k) || ''; return ok(x) ? x : ''; };
+    state.cf = { q: cv('q', () => true), r: cv('r', (x) => REGION_IDS.includes(x)), era: cv('era', (x) => ERA_BY_ID.has(x)), t: cv('t', (x) => x in D.themes), s: cv('s', (x) => x === 'n') };
     LMAP.yearIdx = state.view === 'map' && p.has('my') && my >= 0 ? my : H_YEARS.length;
     list('era', (x) => ERA_BY_ID.has(x)).forEach((x) => state.eras.add(x));
     list('r', (x) => x in D.regions).forEach((x) => state.regions.add(x));
@@ -1538,7 +1592,7 @@
     const rank = (c) => {
       const th = c.th.toLowerCase(), en = c.en.toLowerCase();
       if (th === q || en === q || c.code.toLowerCase() === q) return 0;
-      return th.startsWith(q) || en.startsWith(q) ? 1 : th.includes(q) || en.includes(q) ? 2 : 9;
+      return th.startsWith(q) || en.startsWith(q) ? 1 : th.includes(q) || en.includes(q) ? 2 : (AKA[c.code] || '').split(' ').some((w) => w.startsWith(q)) ? 2 : 9;
     };
     return COUNTRIES.map((c) => [rank(c), c]).filter(([r]) => r < 9)
       .sort((a, b) => a[0] - b[0] || a[1].th.localeCompare(b[1].th, 'th')).map((x) => x[1]);
@@ -1619,15 +1673,18 @@
     switch (action) {
       case 'tab':
         go(() => {
-          if (id === 'countries') { toList('all'); state.view = 'countries'; }
+          if (id === 'countries') { toList('all'); state.view = 'countries'; state.cf = NO_CF(); }
           else if (id === 'map') { state.view = 'map'; state.sel = null; state.journey = 'all'; }
           else toList(id === 'world' ? 'all' : id === 'stories' ? firstStory : 'mine');
         }); break;
-      case 'region': go(() => { toList('all'); state.view = 'countries'; }, { after: () => jumpTo(id) }); break;
+      case 'region': go(() => { toList('all'); state.view = 'countries'; state.cf = NO_CF(); }, { after: () => jumpTo(id) }); break;
       case 'journey': go(() => toList(id)); break;
       case 'country': openCountry(id); break;
       case 'open-map': go(() => { state.view = 'map'; state.sel = null; state.journey = 'c:' + id; }); break;
-      case 'jump': jumpTo(id); break;
+      case 'jump':
+        if (state.view === 'countries' && state.cf.s) { state.cf.r = id; render(); applyCF(); } else jumpTo(id);
+        break;
+      case 'cf-clear': state.cf = NO_CF(); render(); applyCF(); $('#cfq').focus({ preventScroll: true }); break;
       case 'facet':
         if (state[key].has(id)) state[key].delete(id); else state[key].add(id);
         render({ scroll: 0 }); break;
@@ -1675,8 +1732,15 @@
     }
   });
 
+  document.addEventListener('input', (ev) => { if (ev.target.id === 'cfq') { state.cf.q = ev.target.value; applyCF(); } });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.target.id !== 'cfq') return;
+    if (ev.key === 'Enter') { const a = el.list.querySelector('.ct-row'); if (a && state.cf.q.trim()) a.click(); }
+    if (ev.key === 'Escape') { ev.target.value = state.cf.q = ''; applyCF(); }
+  });
   document.addEventListener('change', (ev) => {
     const s = ev.target;
+    if (s.matches('select[data-cf]')) { state.cf[s.dataset.cf] = s.value; applyCF(); }
     if (s.matches('select[data-jump]') && s.value) { jumpTo(s.value); s.value = ''; }
     if (s.matches('select[data-story]')) { const id = s.value; go(() => toList(id)); }
   });

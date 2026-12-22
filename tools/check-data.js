@@ -39,7 +39,7 @@ const M = global.window.HISTORY_MEDIA;
 const FREE = /^(public domain|pd|cc0|cc[ -]by(-sa)?([ -]|$)|no restrictions|kogl type 1|ogl|attribution|copyrighted free use)/i;
 M.files.forEach((f) => { if (!f[4] || !M.lic[f[5]] || !FREE.test(M.lic[f[5]][0]) || /(^|[ -])n[cd]([ -]|$)/i.test(M.lic[f[5]][0])) errors.push('ภาพ ' + f[0] + ': เครดิตหรือสัญญาไม่ครบ'); });
 Object.entries(M.img).forEach(([id, i]) => { if (!ids.has(id) || !M.files[i]) errors.push('ภาพของ ' + id + ' ไม่ถูกต้อง'); });
-Object.entries(M.vid).forEach(([id, v]) => { if (!ids.has(id) || v.some((x) => !M.yt[x])) errors.push('วิดีโอของ ' + id + ' ไม่ถูกต้อง'); });
+Object.entries(M.vid).forEach(([id, v]) => { if (!ids.has(id) || v.some((x) => !M.yt[x] || !M.yt[x][1] || !M.yt[x][3])) errors.push('วิดีโอของ ' + id + ' ไม่ถูกต้อง'); });
 const low = COUNTRIES.filter((c) => count.get(c.code) < 4);
 errors.forEach((x) => console.log('ผิด  ' + x));
 console.log(`${Object.keys(M.img).length} รายการมีภาพ, ${Object.keys(M.vid).length} รายการมีวิดีโอ`);
