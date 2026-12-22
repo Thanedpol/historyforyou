@@ -375,7 +375,7 @@
       ${last ? `<a class="resume" href="#${esc(last.hash)}" data-action="resume"><span>อ่านต่อจากครั้งก่อน</span><b>${esc(last.title)}</b><small>${esc(last.page)}</small>${icon.right}</a>` : ''}
       <section class="stories" aria-label="เรื่องเล่า"><h2>เรื่องเล่า</h2><ul>${stories}</ul></section>
       <div class="ct-intro"><h2>เลือกจากประเทศ</h2><p>แถบในแต่ละแถวคือช่วงเวลาที่มีเรื่องให้อ่าน ยิ่งสูงยิ่งมีมาก</p></div>${filterBarHTML()}<div id="ct-body"></div>`;
-    el.list.innerHTML = html + '<footer class="foot"><a href="credits.html">เครดิตและสัญญาอนุญาตของภาพและวิดีโอทั้งหมด</a></footer>';
+    el.list.innerHTML = html + '<footer class="foot"><a href="credits.html">เครดิตและสัญญาอนุญาตของภาพ วิดีโอ และแผนที่</a></footer>';
     renderTable();
   }
 
@@ -575,7 +575,8 @@
   const H_YEARS = window.HISTORY_YEARS || [];
   // ต้องตรงกับ PAL ในสคริปต์สร้างไฟล์ data/history
   const PAL = ['#d1495b', '#edae49', '#00a6a6', '#3a86ff', '#8f2d56', '#6a994e', '#bc6c25', '#9b5de5', '#f15bb5', '#4ea8de', '#a7c957', '#e76f51'];
-  const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+  // ภาพแผนที่จาก NASA GIBS: เปิดให้ใช้ได้ทุกงาน ไม่ต้องสมัคร ขอให้ระบุที่มา
+  const GIBS = 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/';
   const EMPTY_FC = { type: 'FeatureCollection', features: [] };
   // ภาพแผนที่สำรองที่เว็บเก็บไว้เอง (NASA Blue Marble + ข้อมูลความสูง) ใช้เมื่อโหลดจากเซิร์ฟเวอร์ภายนอกไม่ได้
   // แต่ละชุดรวมเป็นไฟล์ .js ไฟล์เดียว โหลดเมื่อจำเป็นเท่านั้น แล้วส่งให้แผนที่ผ่านโปรโตคอล lamdab://
@@ -644,20 +645,21 @@
 
 
   function buildStyle() {
-    const attrEsri = 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, USGS, and the GIS User Community';
+    const a = (url, text) => `<a href="${url}" target="_blank" rel="noopener">${text}</a>`;
+    const attrGibs = 'Imagery: ' + a('https://www.earthdata.nasa.gov/gibs', 'NASA GIBS / ESDIS');
     return {
       version: 8,
       sources: {
-        sat: { type: 'raster', tiles: [ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 18, attribution: attrEsri },
-        terrain: { type: 'raster', tiles: [ESRI + 'World_Terrain_Base/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 9, attribution: attrEsri },
-        ref: { type: 'raster', tiles: [ESRI + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 18 },
-        dem: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 14, attribution: 'Elevation: Mapzen Terrain Tiles (AWS)' },
+        sat: { type: 'raster', tiles: [GIBS + 'BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg'], tileSize: 256, maxzoom: 8, attribution: attrGibs + ' (Blue Marble)' },
+        terrain: { type: 'raster', tiles: [GIBS + 'ASTER_GDEM_Color_Shaded_Relief/default/GoogleMapsCompatible_Level12/{z}/{y}/{x}.jpeg'], tileSize: 256, maxzoom: 12, attribution: attrGibs + ' (ASTER GDEM, product of METI and NASA)' },
+        ref: { type: 'raster', tiles: [GIBS + 'Reference_Labels/default/GoogleMapsCompatible_Level9/{z}/{y}/{x}.png'], tileSize: 256, maxzoom: 9, attribution: 'Labels: &copy; ' + a('https://www.openstreetmap.org/copyright', 'OpenStreetMap contributors') },
+        dem: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 14, attribution: 'Elevation: ' + a('https://github.com/tilezen/joerd/blob/master/docs/attribution.md', 'Mapzen Terrain Tiles') },
         satL: { type: 'raster', tiles: [LOCAL + 'sat/{z}/{x}/{y}'], tileSize: 512, maxzoom: 3, attribution: 'Imagery: NASA Blue Marble' },
         terL: { type: 'raster', tiles: [LOCAL + 'ter/{z}/{x}/{y}'], tileSize: 512, maxzoom: 3, attribution: 'Relief: NASA' },
         demL: { type: 'raster-dem', tiles: [LOCAL + 'dem/{z}/{x}/{y}'], encoding: 'terrarium', tileSize: 512, maxzoom: 2 },
         modern: { type: 'geojson', data: modernData(), promoteId: 'code', attribution: 'Borders: Natural Earth' },
         prov: { type: 'geojson', data: EMPTY_FC, attribution: 'Provinces: Natural Earth' },
-        hist: { type: 'geojson', data: EMPTY_FC, attribution: 'Historical borders: <a href="https://github.com/aourednik/historical-basemaps" target="_blank" rel="noopener">historical-basemaps</a>' }
+        hist: { type: 'geojson', data: EMPTY_FC, attribution: 'Historical borders: <a href="https://github.com/aourednik/historical-basemaps" target="_blank" rel="noopener">historical-basemaps</a> (GPL-3.0)' }
       },
       layers: [
         { id: 'bg', type: 'background', paint: { 'background-color': '#0c1a24' } },
@@ -1109,7 +1111,7 @@
     let m;
     try {
       m = new maplibregl.Map({
-        container: LMAP.el, style: buildStyle(), center: [80, 18], zoom: MOBILE.matches ? 1.6 : 2.3, minZoom: 0.6, maxZoom: 16, maxPitch: 75,
+        container: LMAP.el, style: buildStyle(), center: [80, 18], zoom: MOBILE.matches ? 1.6 : 2.3, minZoom: 0.6, maxZoom: 10, maxPitch: 75,
         renderWorldCopies: LMAP.globe, // แผนที่แบนไม่ซ้ำโลก ส่วนลูกโลกต้องหมุนได้รอบโดยไม่ติดขอบ
         attributionControl: { compact: true }
       });

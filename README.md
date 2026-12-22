@@ -167,13 +167,14 @@ server.js           เซิร์ฟเวอร์ static + REST API (Node �
 
 | ข้อมูล | แหล่ง | เงื่อนไข |
 |---|---|---|
-| พรมแดนตามยุค (`data/history/`) | [historical-basemaps](https://github.com/aourednik/historical-basemaps) โดย André Ourednik ย่อขนาดและปรับชื่อเจ้าอาณานิคมให้ตรงกัน | **GPL-3.0** งานที่ดัดแปลงต้องเผยแพร่ภายใต้ GPL-3.0 และให้เครดิต ผู้จัดทำระบุว่าข้อมูลยังพัฒนาอยู่ บางพรมแดนเป็นค่าประมาณ |
+| พรมแดนตามยุค (`data/history/`) | [historical-basemaps](https://github.com/aourednik/historical-basemaps) โดย André Ourednik ย่อขนาดและปรับชื่อเจ้าอาณานิคมให้ตรงกัน | **GPL-3.0** งานที่ดัดแปลงต้องเผยแพร่ภายใต้ GPL-3.0 และให้เครดิต ข้อความสัญญาฉบับเต็มอยู่ที่ [data/history/LICENSE](data/history/LICENSE) ผู้จัดทำระบุว่าข้อมูลยังพัฒนาอยู่ บางพรมแดนเป็นค่าประมาณ |
 | พรมแดนปัจจุบัน | Natural Earth ผ่าน world-atlas | สาธารณสมบัติ |
 | เขตจังหวัดหรือรัฐ | Natural Earth admin-1 1:10m | สาธารณสมบัติ |
 | ผู้ปกครองจีนและเส้นเวลาจีน (data/full/cn.js) | Wikipedia: List of Chinese monarchs, Timeline of Chinese history | CC BY-SA 4.0 ข้อความไทยเรียบเรียงใหม่ เผยแพร่ภายใต้ CC BY-SA 4.0 |
 | ไทย ญี่ปุ่น เกาหลี เวียดนาม อินเดีย อิหร่าน และเอเชียกลาง (data/full) | Wikipedia: รายชื่อพระมหากษัตริย์และผู้นำของแต่ละประเทศ, List of emperors of Japan | CC BY-SA 4.0 ข้อความไทยเรียบเรียงใหม่ |
 | ชื่อภาษาไทยของผู้ปกครองสำหรับการค้นหา | Wikidata | CC0 |
-| ภาพดาวเทียม ภูมิประเทศ ชื่อเมือง | Esri World Imagery / World Terrain / Reference | ใช้ฟรีสำหรับพัฒนาและงานไม่เชิงพาณิชย์ ใช้งานเชิงพาณิชย์ต้องมีบัญชี ArcGIS |
+| ภาพดาวเทียมและภูมิประเทศ | NASA GIBS: Blue Marble และ ASTER GDEM (ผลงานของ METI และ NASA) | เปิดให้ใช้ได้ทุกงาน ขอให้ระบุที่มา |
+| ชื่อประเทศและเมืองบนแผนที่ปัจจุบัน | OpenStreetMap ผ่าน NASA GIBS | ODbL ต้องให้เครดิต OpenStreetMap contributors |
 | ภาพประกอบเหตุการณ์ | Wikimedia Commons | ตามสัญญาของแต่ละภาพ ดูรายการทั้งหมดใน `credits.html` |
 | วิดีโอ | YouTube ของช่องเจ้าของคลิป | เล่นผ่านตัวเล่นของ YouTube ลิขสิทธิ์เป็นของแต่ละช่อง |
 | ความสูงภูมิประเทศ 3D | Mapzen Terrain Tiles บน AWS Open Data | เปิดให้ใช้ ต้องให้เครดิตแหล่งข้อมูล |
