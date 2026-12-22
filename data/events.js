@@ -37,7 +37,7 @@
 
   const events = [
     {
-      id: 'cuneiform', countries: ['IQ'], y: -3200, approx: true, label: 'ราว 3200 ปีก่อน ค.ศ.',
+      id: 'cuneiform', src: 'Cuneiform', countries: ['IQ'], y: -3200, approx: true, label: 'ราว 3200 ปีก่อน ค.ศ.',
       title: 'กำเนิดอักษรรูปลิ่ม', region: 'mde', themes: ['sci', 'soc'],
       summary: 'ชาว Sumerian ใน Mesopotamia พัฒนาระบบเขียนรูปลิ่มบนแผ่นดินเหนียว นับเป็นระบบการเขียนยุคแรกของโลก',
       detail: 'เริ่มจากสัญลักษณ์ที่ใช้บันทึกบัญชีสินค้าและภาษีในเมืองอย่าง Uruk ก่อนพัฒนาเป็นอักษรที่ใช้เขียนกฎหมาย จดหมาย และวรรณกรรม เช่น มหากาพย์ Gilgamesh',
@@ -45,7 +45,7 @@
       links: ['hammurabi', 'paper']
     },
     {
-      id: 'pyramid', countries: ['EG'], y: -2560, approx: true, label: 'ราว 2560 ปีก่อน ค.ศ.',
+      id: 'pyramid', src: 'Great Pyramid of Giza', countries: ['EG'], y: -2560, approx: true, label: 'ราว 2560 ปีก่อน ค.ศ.',
       title: 'มหาพีระมิดแห่ง Giza', region: 'afr', themes: ['pol', 'sci', 'bel'],
       summary: 'ฟาโรห์ Khufu แห่งอียิปต์สร้างมหาพีระมิดแห่ง Giza เป็นสุสาน ด้วยก้อนหินกว่าสองล้านก้อน',
       detail: 'เมื่อสร้างเสร็จสูงราว 146 เมตร และเป็นสิ่งก่อสร้างที่สูงที่สุดฝีมือมนุษย์นานกว่า 3,800 ปี หลักฐานจากหมู่บ้านคนงานชี้ว่าแรงงานส่วนใหญ่ได้รับค่าตอบแทน ไม่ใช่ทาสอย่างที่เคยเชื่อกัน',
@@ -53,7 +53,7 @@
       links: []
     },
     {
-      id: 'hammurabi', countries: ['IQ'], y: -1754, approx: true, label: 'ราว 1754 ปีก่อน ค.ศ.',
+      id: 'hammurabi', src: 'Code of Hammurabi', countries: ['IQ'], y: -1754, approx: true, label: 'ราว 1754 ปีก่อน ค.ศ.',
       title: 'ประมวลกฎหมาย Hammurabi', region: 'mde', themes: ['pol', 'soc'],
       summary: 'กษัตริย์ Hammurabi แห่ง Babylon จารึกกฎหมาย 282 มาตราลงบนแท่งศิลาให้ทุกคนเห็น',
       detail: 'มีหลัก "ตาต่อตา ฟันต่อฟัน" แต่บทลงโทษต่างกันตามชนชั้นของผู้เสียหาย ครอบคลุมการค้า ค่าจ้าง ครอบครัว และการรักษาโรค แท่งศิลาต้นฉบับปัจจุบันอยู่ที่พิพิธภัณฑ์ Louvre',
@@ -61,7 +61,7 @@
       links: ['cuneiform', 'magnacarta']
     },
     {
-      id: 'buddha', countries: ['IN', 'NP'], y: -500, approx: true, label: 'ราวศตวรรษที่ 6–5 ก่อน ค.ศ.', labelBE: '45 ปีก่อน พ.ศ. (ตามคติเถรวาท)',
+      id: 'buddha', src: 'The Buddha', countries: ['IN', 'NP'], y: -500, approx: true, label: 'ราวศตวรรษที่ 6–5 ก่อน ค.ศ.', labelBE: '45 ปีก่อน พ.ศ. (ตามคติเถรวาท)',
       title: 'กำเนิดพระพุทธศาสนา', region: 'sas', themes: ['bel', 'soc'],
       summary: 'เจ้าชายสิทธัตถะออกผนวชและตรัสรู้ที่พุทธคยา ก่อกำเนิดพระพุทธศาสนา',
       detail: 'นักวิชาการยังถกเถียงเรื่องปีที่แน่นอน แต่คำสอนเรื่องอริยสัจสี่และทางสายกลางแพร่จากลุ่มน้ำคงคาไปทั่วเอเชีย ทั้งสายเถรวาทและมหายาน',
@@ -69,7 +69,7 @@
       links: ['ashoka', 'sukhothai']
     },
     {
-      id: 'athens', countries: ['GR'], y: -508, label: '508 ปีก่อน ค.ศ.',
+      id: 'athens', src: 'Athenian democracy', countries: ['GR'], y: -508, label: '508 ปีก่อน ค.ศ.',
       title: 'ประชาธิปไตย Athens', region: 'eur', themes: ['pol'],
       summary: 'Cleisthenes ปฏิรูปการปกครองนครรัฐ Athens ให้พลเมืองชายออกเสียงในสภาได้โดยตรง',
       detail: 'พลเมืองลงมติกันเองในสภาประชาชน และหลายตำแหน่งเลือกด้วยการจับฉลาก แต่ผู้หญิง ทาส และคนต่างถิ่นไม่มีสิทธิ์ออกเสียง',
@@ -77,7 +77,7 @@
       links: ['usa', 'french']
     },
     {
-      id: 'ashoka', countries: ['IN'], y: -261, approx: true, label: 'ราว 261 ปีก่อน ค.ศ.',
+      id: 'ashoka', src: 'Ashoka', countries: ['IN'], y: -261, approx: true, label: 'ราว 261 ปีก่อน ค.ศ.',
       title: 'พระเจ้าอโศกหันสู่ธรรม', region: 'sas', themes: ['bel', 'pol', 'war'],
       summary: 'หลังสงคราม Kalinga ที่มีผู้เสียชีวิตมหาศาล พระเจ้าอโศกหันมาปกครองด้วยธรรมและอุปถัมภ์พุทธศาสนา',
       detail: 'ทรงจารึกหลักธรรมบนเสาหินทั่วอนุทวีป และตามคติฝ่ายเถรวาทได้ส่งสมณทูตไปเผยแผ่ศาสนาถึงศรีลังกาและสุวรรณภูมิ',
@@ -85,7 +85,7 @@
       links: ['buddha']
     },
     {
-      id: 'qin', countries: ['CN'], y: -221, label: '221 ปีก่อน ค.ศ.',
+      id: 'qin', src: 'Qin Shi Huang', countries: ['CN'], y: -221, label: '221 ปีก่อน ค.ศ.',
       title: 'Qin Shi Huang รวมจีน', region: 'eas', themes: ['pol', 'war'],
       summary: 'Qin Shi Huang รวมรัฐที่รบกันมานานเป็นจักรวรรดิจีนหนึ่งเดียวเป็นครั้งแรก',
       detail: 'กำหนดมาตรฐานเดียวทั้งตัวอักษร เงินตรา มาตราชั่งตวงวัด และความกว้างเพลารถ เชื่อมกำแพงป้องกันเข้าด้วยกัน สุสานของพระองค์มีกองทัพทหารดินเผาหลายพันตัว',
@@ -93,7 +93,7 @@
       links: ['paper', 'prc']
     },
     {
-      id: 'augustus', countries: ['IT'], y: -27, label: '27 ปีก่อน ค.ศ.',
+      id: 'augustus', src: 'Augustus', countries: ['IT'], y: -27, label: '27 ปีก่อน ค.ศ.',
       title: 'โรมเป็นจักรวรรดิ', region: 'eur', themes: ['pol'],
       summary: 'Augustus ขึ้นเป็นจักรพรรดิองค์แรก สาธารณรัฐโรมันเปลี่ยนเป็นจักรวรรดิ',
       detail: 'เริ่มยุค Pax Romana สันติภาพราว 200 ปี ถนน กฎหมาย และภาษา Latin แพร่ไปทั่ว Mediterranean',
@@ -101,7 +101,7 @@
       links: ['romefall']
     },
     {
-      id: 'paper', countries: ['CN'], y: 105, label: 'ค.ศ. 105',
+      id: 'paper', src: 'Cai Lun', countries: ['CN'], y: 105, label: 'ค.ศ. 105',
       title: 'Cai Lun ปรับปรุงการทำกระดาษ', region: 'eas', themes: ['sci'],
       summary: 'Cai Lun ขุนนางราชวงศ์ Eastern Han พัฒนาวิธีทำกระดาษจากเปลือกไม้ เศษผ้า และแหจับปลา',
       detail: 'หลักฐานทางโบราณคดีชี้ว่ามีกระดาษมาก่อนแล้ว แต่ Cai Lun ทำให้ผลิตได้ดีและถูกลง ความรู้นี้เดินทางผ่านโลกอิสลามไปถึงยุโรปในอีกราวหนึ่งพันปีต่อมา',
@@ -109,7 +109,7 @@
       links: ['cuneiform', 'movabletype', 'gutenberg']
     },
     {
-      id: 'romefall', countries: ['IT'], y: 476, label: 'ค.ศ. 476',
+      id: 'romefall', src: 'Fall of the Western Roman Empire', countries: ['IT'], y: 476, label: 'ค.ศ. 476',
       title: 'จักรวรรดิโรมันตะวันตกล่มสลาย', region: 'eur', themes: ['pol', 'war'],
       summary: 'Odoacer ปลดจักรพรรดิ Romulus Augustulus ถือเป็นจุดจบของจักรวรรดิโรมันตะวันตก',
       detail: 'เป็นผลของปัญหาสะสมทั้งเศรษฐกิจ การเมือง และแรงกดดันจากชนเผ่าต่าง ๆ ขณะที่จักรวรรดิโรมันตะวันออก หรือ Byzantine ยังอยู่ต่ออีกเกือบพันปี',
@@ -117,7 +117,7 @@
       links: ['augustus', 'constantinople']
     },
     {
-      id: 'hijra', countries: ['SA'], y: 622, label: 'ค.ศ. 622',
+      id: 'hijra', src: 'Hijrah', countries: ['SA'], y: 622, label: 'ค.ศ. 622',
       title: 'Hijrah จุดเริ่มศักราชอิสลาม', region: 'mde', themes: ['bel', 'pol'],
       summary: 'ท่านนบี Muhammad อพยพจาก Mecca ไป Medina เหตุการณ์ที่เป็นจุดเริ่มต้นศักราชอิสลาม',
       detail: 'ที่ Medina เกิดชุมชนมุสลิมที่มีโครงสร้างทางการเมือง ภายในราวหนึ่งศตวรรษ รัฐของชาวมุสลิมขยายจากสเปนถึงเอเชียกลาง',
@@ -125,7 +125,7 @@
       links: ['mansamusa']
     },
     {
-      id: 'khmer', countries: ['KH'], y: 802, label: 'ค.ศ. 802',
+      id: 'khmer', src: 'Khmer Empire', countries: ['KH'], y: 802, label: 'ค.ศ. 802',
       title: 'กำเนิดอาณาจักร Khmer Angkor', region: 'sea', themes: ['pol', 'bel'],
       summary: 'Jayavarman II ประกาศตนเป็นจักรพรรดิราชบนเขา Phnom Kulen จุดเริ่มอาณาจักร Khmer Angkor',
       detail: 'อาณาจักรนี้สร้างระบบชลประทานขนาดใหญ่และปราสาทหินมากมาย รวมถึง Angkor Wat ในศตวรรษที่ 12 อิทธิพลแผ่ถึงดินแดนไทยปัจจุบัน เช่น ปราสาทหินพิมาย',
@@ -133,7 +133,7 @@
       links: ['sukhothai', 'ayutthaya']
     },
     {
-      id: 'movabletype', countries: ['CN', 'KR'], y: 1040, approx: true, label: 'ราว ค.ศ. 1040',
+      id: 'movabletype', src: 'Bi Sheng', countries: ['CN', 'KR'], y: 1040, approx: true, label: 'ราว ค.ศ. 1040',
       title: 'ตัวพิมพ์เรียงได้ของ Bi Sheng', region: 'eas', themes: ['sci'],
       summary: 'Bi Sheng ในราชวงศ์ Song ประดิษฐ์ตัวพิมพ์เรียงได้จากดินเผา',
       detail: 'บันทึกไว้โดย Shen Kuo ในหนังสือ "Dream Pool Essays" ต่อมาเกาหลีพิมพ์หนังสือด้วยตัวพิมพ์โลหะ คือ "Jikji" เมื่อ ค.ศ. 1377 ก่อนยุค Gutenberg',
@@ -141,7 +141,7 @@
       links: ['paper', 'gutenberg']
     },
     {
-      id: 'mongol', countries: ['MN', 'CN'], y: 1206, label: 'ค.ศ. 1206',
+      id: 'mongol', src: 'Genghis Khan', countries: ['MN', 'CN'], y: 1206, label: 'ค.ศ. 1206',
       title: 'Genghis Khan สถาปนาจักรวรรดิ Mongol', region: 'eas', themes: ['pol', 'war', 'eco'],
       summary: 'Temüjin ได้รับยกย่องเป็น Genghis Khan รวมเผ่า Mongol และเริ่มสร้างจักรวรรดิที่มีผืนแผ่นดินติดกันใหญ่ที่สุดในประวัติศาสตร์',
       detail: 'การพิชิตคร่าชีวิตผู้คนจำนวนมาก แต่เมื่อมั่นคงแล้ว จักรวรรดิทำให้ Silk Road ปลอดภัย สินค้า ความรู้ และโรคระบาดเดินทางข้ามทวีปได้เร็วขึ้น',
@@ -149,7 +149,7 @@
       links: ['blackdeath']
     },
     {
-      id: 'magnacarta', countries: ['GB'], y: 1215, label: 'ค.ศ. 1215',
+      id: 'magnacarta', src: 'Magna Carta', countries: ['GB'], y: 1215, label: 'ค.ศ. 1215',
       title: 'มหากฎบัตร Magna Carta', region: 'eur', themes: ['pol'],
       summary: 'ขุนนางอังกฤษบีบให้ King John ลงนามในมหากฎบัตร จำกัดอำนาจกษัตริย์',
       detail: 'เดิมเป็นข้อตกลงยุติความขัดแย้ง และถูกยกเลิกภายในไม่กี่เดือน แต่ถูกออกใหม่อีกหลายครั้ง หลักที่ว่าไม่มีใครอยู่เหนือกฎหมายถูกอ้างถึงในรัฐธรรมนูญยุคหลังหลายฉบับ',
@@ -157,7 +157,7 @@
       links: ['hammurabi', 'usa']
     },
     {
-      id: 'sukhothai', countries: ['TH'], y: 1238, approx: true, label: 'ราว ค.ศ. 1238',
+      id: 'sukhothai', src: 'Sukhothai Kingdom', countries: ['TH'], y: 1238, approx: true, label: 'ราว ค.ศ. 1238',
       title: 'สถาปนาอาณาจักรสุโขทัย', region: 'sea', themes: ['pol', 'bel'],
       summary: 'พ่อขุนศรีอินทราทิตย์สถาปนาอาณาจักรสุโขทัย',
       detail: 'ปีที่ระบุเป็นการประมาณของนักประวัติศาสตร์ สมัยพ่อขุนรามคำแหงอาณาจักรรุ่งเรือง และรับพุทธศาสนาเถรวาทแบบลังกาวงศ์ ศิลาจารึกหลักที่ 1 ถือเป็นหลักฐานอักษรไทยยุคแรก แม้ยังมีข้อถกเถียงเรื่องอายุจารึก',
@@ -165,7 +165,7 @@
       links: ['khmer', 'buddha', 'ayutthaya']
     },
     {
-      id: 'mansamusa', countries: ['ML', 'EG'], y: 1324, label: 'ค.ศ. 1324',
+      id: 'mansamusa', src: 'Mansa Musa', countries: ['ML', 'EG'], y: 1324, label: 'ค.ศ. 1324',
       title: 'Mansa Musa เดินทางไป Mecca', region: 'afr', themes: ['eco', 'bel'],
       summary: 'Mansa Musa แห่งจักรวรรดิ Mali เดินทางไปประกอบพิธีฮัจญ์พร้อมทองคำจำนวนมหาศาล',
       detail: 'บันทึกร่วมสมัยเล่าว่าทองคำที่พระองค์แจกจ่ายใน Cairo ทำให้ราคาทองที่นั่นตกไปหลายปี Timbuktu กลายเป็นศูนย์กลางการค้าและการศึกษาอิสลาม',
@@ -173,7 +173,7 @@
       links: ['hijra']
     },
     {
-      id: 'tenochtitlan', countries: ['MX'], y: 1325, approx: true, label: 'ราว ค.ศ. 1325',
+      id: 'tenochtitlan', src: 'Tenochtitlan', countries: ['MX'], y: 1325, approx: true, label: 'ราว ค.ศ. 1325',
       title: 'ก่อตั้งนคร Tenochtitlan', region: 'ame', themes: ['pol', 'soc'],
       summary: 'ชาว Mexica หรือ Aztec ก่อตั้งนคร Tenochtitlan บนเกาะกลางทะเลสาบ Texcoco',
       detail: 'เติบโตเป็นมหานครที่มีประชากรราว 200,000 คน ด้วยสวนลอยน้ำ "chinampa" และทางเดินยกระดับ ถูกสเปนพิชิตใน ค.ศ. 1521 และกลายเป็น Mexico City ในปัจจุบัน',
@@ -181,7 +181,7 @@
       links: ['columbus']
     },
     {
-      id: 'blackdeath', countries: ['IT', 'FR', 'GB', 'DE', 'ES'], y: 1347, label: 'ค.ศ. 1347',
+      id: 'blackdeath', src: 'Black Death', countries: ['IT', 'FR', 'GB', 'DE', 'ES'], y: 1347, label: 'ค.ศ. 1347',
       title: 'กาฬมรณะระบาดในยุโรป', region: 'eur', themes: ['soc', 'eco'],
       summary: 'กาฬโรคมาถึงเมืองท่าในยุโรปและระบาดหนักจนถึง ค.ศ. 1351',
       detail: 'คาดว่าประชากรยุโรปเสียชีวิตราวหนึ่งในสามถึงครึ่งหนึ่ง แรงงานที่ขาดแคลนทำให้ชาวนามีอำนาจต่อรองค่าแรงมากขึ้น และระบบฟิวดัลอ่อนแอลง',
@@ -189,7 +189,7 @@
       links: ['mongol', 'covid']
     },
     {
-      id: 'ayutthaya', countries: ['TH'], y: 1351, label: 'ค.ศ. 1351',
+      id: 'ayutthaya', src: 'Ayutthaya Kingdom', countries: ['TH'], y: 1351, label: 'ค.ศ. 1351',
       title: 'สถาปนากรุงศรีอยุธยา', region: 'sea', themes: ['pol', 'eco'],
       summary: 'สมเด็จพระรามาธิบดีที่ 1 (พระเจ้าอู่ทอง) สถาปนากรุงศรีอยุธยาเป็นราชธานี',
       detail: 'ตั้งอยู่บนเกาะที่แม่น้ำสามสายมาบรรจบ เหมาะทั้งการป้องกันและการค้า อยุธยาเป็นราชธานีกว่า 400 ปี มีพ่อค้าจีน ญี่ปุ่น เปอร์เซีย โปรตุเกส ฮอลันดา และฝรั่งเศส เข้ามาค้าขาย',
@@ -197,7 +197,7 @@
       links: ['sukhothai', 'zhenghe', 'narai', 'ayutthayafall']
     },
     {
-      id: 'zhenghe', countries: ['CN'], y: 1405, label: 'ค.ศ. 1405',
+      id: 'zhenghe', src: 'Ming treasure voyages', countries: ['CN'], y: 1405, label: 'ค.ศ. 1405',
       title: 'กองเรือ Zheng He ออกเดินทาง', region: 'eas', themes: ['eco', 'pol'],
       summary: 'แม่ทัพเรือ Zheng He แห่งราชวงศ์ Ming นำกองเรือใหญ่ออกเดินทางครั้งแรก จากทั้งหมด 7 ครั้งจนถึง ค.ศ. 1433',
       detail: 'กองเรือแวะทั้งสยาม Malacca อินเดีย อ่าวเปอร์เซีย ไปจนถึงชายฝั่งแอฟริกาตะวันออก หลังจากนั้นราชสำนัก Ming ยุติการเดินเรือใหญ่และหันมาจำกัดการค้าทางทะเล',
@@ -205,7 +205,7 @@
       links: ['ayutthaya', 'columbus']
     },
     {
-      id: 'gutenberg', countries: ['DE'], y: 1440, approx: true, label: 'ราว ค.ศ. 1440',
+      id: 'gutenberg', src: 'Johannes Gutenberg', countries: ['DE'], y: 1440, approx: true, label: 'ราว ค.ศ. 1440',
       title: 'แท่นพิมพ์ Gutenberg', region: 'eur', themes: ['sci', 'bel'],
       summary: 'Johannes Gutenberg พัฒนาแท่นพิมพ์ตัวพิมพ์โลหะเรียงได้ในเยอรมนี',
       detail: 'คัมภีร์ไบเบิล Gutenberg พิมพ์เสร็จราว ค.ศ. 1455 ก่อนสิ้นศตวรรษที่ 15 ยุโรปมีหนังสือที่พิมพ์ออกมาแล้วหลายล้านเล่ม',
@@ -213,7 +213,7 @@
       links: ['movabletype', 'luther', 'copernicus']
     },
     {
-      id: 'constantinople', countries: ['TR'], y: 1453, label: 'ค.ศ. 1453',
+      id: 'constantinople', src: 'Fall of Constantinople', countries: ['TR'], y: 1453, label: 'ค.ศ. 1453',
       title: 'Ottoman ยึด Constantinople', region: 'eur', themes: ['war', 'pol'],
       summary: 'จักรวรรดิ Ottoman ภายใต้ Sultan Mehmed II ยึด Constantinople ปิดฉากจักรวรรดิ Byzantine',
       detail: 'ปืนใหญ่ขนาดใหญ่ช่วยทลายกำแพงเมืองที่เคยต้านผู้รุกรานมานับพันปี นักวิชาการกรีกจำนวนหนึ่งอพยพไปอิตาลีพร้อมตำราโบราณ',
@@ -221,7 +221,7 @@
       links: ['romefall', 'columbus']
     },
     {
-      id: 'columbus', countries: ['ES', 'BS'], y: 1492, label: 'ค.ศ. 1492',
+      id: 'columbus', src: 'Voyages of Christopher Columbus', countries: ['ES', 'BS'], y: 1492, label: 'ค.ศ. 1492',
       title: 'Columbus ถึงทวีปอเมริกา', region: 'ame', themes: ['eco', 'war'],
       summary: 'Christopher Columbus เดินเรือในนามสเปนไปถึงหมู่เกาะ Caribbean',
       detail: 'เริ่มต้น Columbian Exchange ข้าวโพด มันฝรั่ง และพริก เดินทางสู่โลกเก่า ส่วนม้า วัว และโรคอย่างฝีดาษเข้าสู่อเมริกา ประชากรพื้นเมืองลดลงอย่างรุนแรงจากโรคระบาดและการพิชิต',
@@ -229,7 +229,7 @@
       links: ['constantinople', 'tenochtitlan', 'magellan']
     },
     {
-      id: 'luther', countries: ['DE'], y: 1517, label: 'ค.ศ. 1517',
+      id: 'luther', src: 'Ninety-five Theses', countries: ['DE'], y: 1517, label: 'ค.ศ. 1517',
       title: 'การปฏิรูปศาสนาของ Luther', region: 'eur', themes: ['bel', 'pol'],
       summary: 'Martin Luther เผยแพร่ข้อโต้แย้ง 95 ข้อ วิจารณ์การขายใบไถ่บาปของคริสตจักร',
       detail: 'แท่นพิมพ์ทำให้งานเขียนของ Luther แพร่ไปทั่วเยอรมนีภายในไม่กี่สัปดาห์ นำไปสู่การแยกตัวของนิกาย Protestant และสงครามศาสนาในยุโรปกว่าศตวรรษ',
@@ -237,7 +237,7 @@
       links: ['gutenberg']
     },
     {
-      id: 'magellan', countries: ['ES', 'PT', 'PH'], y: 1522, label: 'ค.ศ. 1522',
+      id: 'magellan', src: 'Magellan expedition', countries: ['ES', 'PT', 'PH'], y: 1522, label: 'ค.ศ. 1522',
       title: 'เดินเรือรอบโลกครั้งแรก', region: 'glb', themes: ['eco', 'sci'],
       summary: 'เรือ Victoria กลับถึงสเปนภายใต้การนำของ Juan Sebastián Elcano ปิดฉากการเดินเรือรอบโลกครั้งแรก',
       detail: 'คณะของ Ferdinand Magellan ออกเรือใน ค.ศ. 1519 ด้วยเรือ 5 ลำและคนราว 270 คน Magellan เสียชีวิตที่ฟิลิปปินส์ และมีผู้รอดกลับมาเพียงราว 18 คน',
@@ -245,7 +245,7 @@
       links: ['columbus']
     },
     {
-      id: 'copernicus', countries: ['PL'], y: 1543, label: 'ค.ศ. 1543',
+      id: 'copernicus', src: 'De revolutionibus orbium coelestium', countries: ['PL'], y: 1543, label: 'ค.ศ. 1543',
       title: 'Copernicus: โลกโคจรรอบดวงอาทิตย์', region: 'eur', themes: ['sci'],
       summary: 'Nicolaus Copernicus ตีพิมพ์ทฤษฎีว่าโลกโคจรรอบดวงอาทิตย์',
       detail: 'หนังสือออกในปีที่เขาเสียชีวิต แนวคิดนี้ถูกต่อยอดโดย Kepler และ Galileo ก่อนจะได้รับการยอมรับอย่างกว้างขวาง',
@@ -253,7 +253,7 @@
       links: ['gutenberg', 'newton']
     },
     {
-      id: 'narai', countries: ['TH', 'FR'], y: 1686, label: 'ค.ศ. 1686',
+      id: 'narai', src: 'Kosa Pan', countries: ['TH', 'FR'], y: 1686, label: 'ค.ศ. 1686',
       title: 'คณะทูตโกษาปานไปฝรั่งเศส', region: 'sea', themes: ['pol', 'eco'],
       summary: 'สมเด็จพระนารายณ์มหาราชส่งคณะทูตนำโดยโกษาปานไปเฝ้า Louis XIV ที่ Palace of Versailles',
       detail: 'เป็นช่วงที่อยุธยาเปิดรับการค้าและวิทยาการตะวันตก แต่ความกังวลเรื่องอิทธิพลฝรั่งเศสนำไปสู่การผลัดแผ่นดินใน ค.ศ. 1688 และการขับกองทหารฝรั่งเศสออกจากสยาม',
@@ -261,7 +261,7 @@
       links: ['ayutthaya', 'bowring']
     },
     {
-      id: 'newton', countries: ['GB'], y: 1687, label: 'ค.ศ. 1687',
+      id: 'newton', src: 'Philosophiæ Naturalis Principia Mathematica', countries: ['GB'], y: 1687, label: 'ค.ศ. 1687',
       title: 'Newton ตีพิมพ์ Principia', region: 'eur', themes: ['sci'],
       summary: 'Isaac Newton ตีพิมพ์ Principia อธิบายกฎการเคลื่อนที่และแรงโน้มถ่วง',
       detail: 'แสดงว่ากฎชุดเดียวอธิบายได้ทั้งผลแอปเปิลที่ตกและดาวเคราะห์ที่โคจร และใช้คณิตศาสตร์พยากรณ์ธรรมชาติได้แม่นยำ',
@@ -269,7 +269,7 @@
       links: ['copernicus', 'steam']
     },
     {
-      id: 'ayutthayafall', countries: ['TH', 'MM'], y: 1767, label: 'ค.ศ. 1767',
+      id: 'ayutthayafall', src: 'Burmese–Siamese War (1765–1767)', countries: ['TH', 'MM'], y: 1767, label: 'ค.ศ. 1767',
       title: 'เสียกรุงศรีอยุธยาครั้งที่ 2', region: 'sea', themes: ['war', 'pol'],
       summary: 'กองทัพพม่าราชวงศ์ Konbaung ตีกรุงศรีอยุธยาแตก',
       detail: 'เมืองถูกเผาทำลาย เอกสารและศิลปวัตถุจำนวนมากสูญหาย ปลายปีเดียวกันพระยาตากรวบรวมกำลังกู้อิสรภาพและตั้งกรุงธนบุรี',
@@ -277,7 +277,7 @@
       links: ['ayutthaya', 'rattanakosin']
     },
     {
-      id: 'steam', countries: ['GB'], y: 1769, label: 'ค.ศ. 1769',
+      id: 'steam', src: 'Watt steam engine', countries: ['GB'], y: 1769, label: 'ค.ศ. 1769',
       title: 'เครื่องจักรไอน้ำของ Watt', region: 'eur', themes: ['sci', 'eco'],
       summary: 'James Watt จดสิทธิบัตรเครื่องจักรไอน้ำแบบมีห้องควบแน่นแยก ประสิทธิภาพสูงกว่าเดิมมาก',
       detail: 'เครื่องจักรไอน้ำขับเคลื่อนโรงทอผ้า เหมือง และต่อมาคือรถไฟกับเรือกลไฟ อังกฤษกลายเป็นศูนย์กลางของการปฏิวัติอุตสาหกรรม',
@@ -285,7 +285,7 @@
       links: ['newton', 'bowring']
     },
     {
-      id: 'usa', countries: ['US'], y: 1776, label: 'ค.ศ. 1776',
+      id: 'usa', src: 'United States Declaration of Independence', countries: ['US'], y: 1776, label: 'ค.ศ. 1776',
       title: 'คำประกาศอิสรภาพอเมริกา', region: 'ame', themes: ['pol', 'war'],
       summary: 'อาณานิคมอเมริกา 13 แห่งออกคำประกาศอิสรภาพจากอังกฤษ',
       detail: 'ประกาศว่ามนุษย์ทุกคนถูกสร้างมาเท่าเทียม แม้ขณะนั้นยังมีระบบทาส สงครามจบลงใน ค.ศ. 1783 และรัฐธรรมนูญสหรัฐฯ มีผลใช้ใน ค.ศ. 1789',
@@ -293,7 +293,7 @@
       links: ['magnacarta', 'french']
     },
     {
-      id: 'rattanakosin', countries: ['TH'], y: 1782, label: 'ค.ศ. 1782',
+      id: 'rattanakosin', src: 'Rattanakosin Kingdom (1782–1932)', countries: ['TH'], y: 1782, label: 'ค.ศ. 1782',
       title: 'สถาปนากรุงรัตนโกสินทร์', region: 'sea', themes: ['pol'],
       summary: 'พระบาทสมเด็จพระพุทธยอดฟ้าจุฬาโลกมหาราชสถาปนากรุงรัตนโกสินทร์เป็นราชธานี เมื่อ 6 เมษายน',
       detail: 'ย้ายพระนครมาฝั่งตะวันออกของแม่น้ำเจ้าพระยาซึ่งป้องกันได้ง่ายกว่า และชำระกฎหมายเป็นกฎหมายตราสามดวงใน ค.ศ. 1805',
@@ -301,7 +301,7 @@
       links: ['ayutthayafall', 'bowring']
     },
     {
-      id: 'french', countries: ['FR'], y: 1789, label: 'ค.ศ. 1789',
+      id: 'french', src: 'French Revolution', countries: ['FR'], y: 1789, label: 'ค.ศ. 1789',
       title: 'การปฏิวัติฝรั่งเศส', region: 'eur', themes: ['pol', 'soc'],
       summary: 'ชาว Paris บุกทลายคุก Bastille จุดเริ่มต้นของการปฏิวัติฝรั่งเศส',
       detail: 'สมัชชาแห่งชาติออกคำประกาศสิทธิมนุษยชนและพลเมือง ระบอบกษัตริย์ถูกยกเลิกใน ค.ศ. 1792 ตามด้วยยุคแห่งความหวาดกลัว และการขึ้นสู่อำนาจของ Napoleon',
@@ -309,7 +309,7 @@
       links: ['athens', 'usa']
     },
     {
-      id: 'bowring', countries: ['TH', 'GB'], y: 1855, label: 'ค.ศ. 1855',
+      id: 'bowring', src: 'Bowring Treaty', countries: ['TH', 'GB'], y: 1855, label: 'ค.ศ. 1855',
       title: 'สนธิสัญญา Bowring', region: 'sea', themes: ['eco', 'pol'],
       summary: 'สยามลงนามสนธิสัญญา Bowring กับอังกฤษในสมัยรัชกาลที่ 4',
       detail: 'จำกัดภาษีนำเข้าที่ร้อยละ 3 ยกเลิกการผูกขาดของพระคลังสินค้า และให้สิทธิสภาพนอกอาณาเขตแก่คนในบังคับอังกฤษ ชาติตะวันตกอื่นทำสนธิสัญญาแบบเดียวกันตามมา',
@@ -317,7 +317,7 @@
       links: ['narai', 'steam', 'slavery']
     },
     {
-      id: 'darwin', countries: ['GB', 'EC'], y: 1859, label: 'ค.ศ. 1859',
+      id: 'darwin', src: 'On the Origin of Species', countries: ['GB', 'EC'], y: 1859, label: 'ค.ศ. 1859',
       title: 'Darwin ตีพิมพ์ "On the Origin of Species"', region: 'eur', themes: ['sci', 'bel'],
       summary: 'Charles Darwin เสนอทฤษฎีวิวัฒนาการโดยการคัดเลือกโดยธรรมชาติ',
       detail: 'ข้อมูลส่วนหนึ่งมาจากการเดินทางกับเรือ HMS Beagle รวมถึงหมู่เกาะ Galápagos ส่วน Alfred Russel Wallace ซึ่งศึกษาอยู่ในหมู่เกาะมลายู ได้ข้อสรุปคล้ายกันในเวลาใกล้เคียงกัน',
@@ -325,7 +325,7 @@
       links: ['newton', 'genome']
     },
     {
-      id: 'meiji', countries: ['JP'], y: 1868, label: 'ค.ศ. 1868',
+      id: 'meiji', src: 'Meiji Restoration', countries: ['JP'], y: 1868, label: 'ค.ศ. 1868',
       title: 'การปฏิรูป Meiji', region: 'eas', themes: ['pol', 'sci'],
       summary: 'ญี่ปุ่นฟื้นฟูพระราชอำนาจของจักรพรรดิ Meiji สิ้นสุดรัฐบาลโชกุน Tokugawa',
       detail: 'ญี่ปุ่นรับระบบการศึกษา กองทัพ อุตสาหกรรม และรัฐธรรมนูญแบบตะวันตกอย่างรวดเร็ว และชนะสงครามกับรัสเซียใน ค.ศ. 1905',
@@ -333,7 +333,7 @@
       links: ['slavery', 'ww2']
     },
     {
-      id: 'slavery', countries: ['TH'], y: 1905, label: 'ค.ศ. 1905',
+      id: 'slavery', src: 'Chulalongkorn', countries: ['TH'], y: 1905, label: 'ค.ศ. 1905',
       title: 'สยามเลิกทาส', region: 'sea', themes: ['soc', 'pol'],
       summary: 'รัชกาลที่ 5 ตราพระราชบัญญัติเลิกทาส ร.ศ. 124',
       detail: 'เป็นการเลิกทาสแบบค่อยเป็นค่อยไปตั้งแต่ ค.ศ. 1874 โดยไม่เกิดสงครามกลางเมือง ควบคู่กับการปฏิรูปการปกครองเป็นกระทรวงใน ค.ศ. 1892 และระบบมณฑลเทศาภิบาล',
@@ -341,7 +341,7 @@
       links: ['bowring', 'meiji', 'siam1932']
     },
     {
-      id: 'ww1', countries: ['BA', 'DE', 'FR', 'GB', 'RU', 'AT'], y: 1914, label: 'ค.ศ. 1914',
+      id: 'ww1', src: 'World War I', countries: ['BA', 'DE', 'FR', 'GB', 'RU', 'AT'], y: 1914, label: 'ค.ศ. 1914',
       title: 'สงครามโลกครั้งที่หนึ่ง', region: 'glb', themes: ['war', 'pol'],
       summary: 'การลอบปลงพระชนม์ Archduke Franz Ferdinand ที่ Sarajevo จุดชนวนสงครามโลกครั้งที่หนึ่ง (1914–1918)',
       detail: 'ทหารและพลเรือนเสียชีวิตรวมราว 15–20 ล้านคน สยามประกาศสงครามเข้าฝ่ายสัมพันธมิตรใน ค.ศ. 1917 และส่งทหารไปยุโรป จึงได้สิทธิ์เจรจาแก้สนธิสัญญาที่ไม่เป็นธรรมในภายหลัง',
@@ -349,7 +349,7 @@
       links: ['bowring', 'ww2']
     },
     {
-      id: 'siam1932', countries: ['TH'], y: 1932, label: 'ค.ศ. 1932',
+      id: 'siam1932', src: 'Siamese revolution of 1932', countries: ['TH'], y: 1932, label: 'ค.ศ. 1932',
       title: 'การเปลี่ยนแปลงการปกครอง 2475', region: 'sea', themes: ['pol'],
       summary: 'คณะราษฎรเปลี่ยนการปกครองจากสมบูรณาญาสิทธิราชย์เป็นระบอบรัฐธรรมนูญ เมื่อ 24 มิถุนายน',
       detail: 'รัชกาลที่ 7 พระราชทานรัฐธรรมนูญฉบับถาวรเมื่อ 10 ธันวาคมปีเดียวกัน ซึ่งต่อมาเป็นวันรัฐธรรมนูญ',
@@ -357,7 +357,7 @@
       links: ['slavery', 'french']
     },
     {
-      id: 'ww2', countries: ['PL', 'DE', 'GB', 'FR', 'US', 'JP', 'RU'], y: 1939, label: 'ค.ศ. 1939',
+      id: 'ww2', src: 'World War II', countries: ['PL', 'DE', 'GB', 'FR', 'US', 'JP', 'RU'], y: 1939, label: 'ค.ศ. 1939',
       title: 'สงครามโลกครั้งที่สอง', region: 'glb', themes: ['war'],
       summary: 'เยอรมนีบุกโปแลนด์ เริ่มสงครามโลกครั้งที่สองในยุโรป (1939–1945)',
       detail: 'สงครามลามสู่เอเชียแปซิฟิกเมื่อญี่ปุ่นโจมตี Pearl Harbor และยกพลขึ้นบกที่ไทยในเดือนธันวาคม 1941 ผู้เสียชีวิตรวมราว 70–85 ล้านคน รวมถึงชาวยิวราว 6 ล้านคนในการฆ่าล้างเผ่าพันธุ์ Holocaust',
@@ -365,7 +365,7 @@
       links: ['ww1', 'meiji', 'un']
     },
     {
-      id: 'un', countries: ['US'], y: 1945, label: 'ค.ศ. 1945',
+      id: 'un', src: 'United Nations', countries: ['US'], y: 1945, label: 'ค.ศ. 1945',
       title: 'ก่อตั้งองค์การสหประชาชาติ (UN)', region: 'glb', themes: ['pol'],
       summary: 'องค์การสหประชาชาติ (UN) ก่อตั้งอย่างเป็นทางการเมื่อ 24 ตุลาคม หลังสงครามโลกครั้งที่สองยุติ',
       detail: 'ในเดือนสิงหาคมปีเดียวกัน สหรัฐฯ ทิ้งระเบิดปรมาณูที่ Hiroshima และ Nagasaki ไทยเข้าเป็นสมาชิกลำดับที่ 55 ใน ค.ศ. 1946',
@@ -373,7 +373,7 @@
       links: ['ww2', 'asean']
     },
     {
-      id: 'india', countries: ['IN', 'PK'], y: 1947, label: 'ค.ศ. 1947',
+      id: 'india', src: 'Partition of India', countries: ['IN', 'PK'], y: 1947, label: 'ค.ศ. 1947',
       title: 'อินเดียและปากีสถานได้เอกราช', region: 'sas', themes: ['pol', 'soc'],
       summary: 'อินเดียและปากีสถานได้รับเอกราชจากอังกฤษ',
       detail: 'การแบ่งแยกดินแดนทำให้ผู้คนราว 15 ล้านคนต้องอพยพ และมีผู้เสียชีวิตจากความรุนแรงหลายแสนถึงราวหนึ่งล้านคน ขบวนการไม่ใช้ความรุนแรงของ Mahatma Gandhi เป็นแรงบันดาลใจไปทั่วโลก',
@@ -381,7 +381,7 @@
       links: ['africa', 'mandela']
     },
     {
-      id: 'prc', countries: ['CN', 'TW'], y: 1949, label: 'ค.ศ. 1949',
+      id: 'prc', src: "Proclamation of the People's Republic of China", countries: ['CN', 'TW'], y: 1949, label: 'ค.ศ. 1949',
       title: 'สถาปนาสาธารณรัฐประชาชนจีน', region: 'eas', themes: ['pol', 'war'],
       summary: 'Mao Zedong ประกาศสถาปนาสาธารณรัฐประชาชนจีน หลังพรรคคอมมิวนิสต์ชนะสงครามกลางเมือง',
       detail: 'รัฐบาล Kuomintang ถอยไปไต้หวัน จีนผ่านนโยบายก้าวกระโดดไกลและการปฏิวัติวัฒนธรรมที่มีผู้เสียชีวิตจำนวนมาก ก่อน Deng Xiaoping เริ่มปฏิรูปเปิดประเทศใน ค.ศ. 1978',
@@ -389,7 +389,7 @@
       links: ['qin']
     },
     {
-      id: 'sputnik', countries: ['RU'], y: 1957, label: 'ค.ศ. 1957',
+      id: 'sputnik', src: 'Sputnik 1', countries: ['RU'], y: 1957, label: 'ค.ศ. 1957',
       title: 'Sputnik 1 ดาวเทียมดวงแรก', region: 'glb', themes: ['sci', 'pol'],
       summary: 'สหภาพโซเวียตส่ง Sputnik 1 ดาวเทียมดวงแรกของโลกขึ้นสู่วงโคจร',
       detail: 'สหรัฐฯ ตอบโต้ด้วยการตั้ง NASA ใน ค.ศ. 1958 และทุ่มงบด้านวิทยาศาสตร์และการศึกษา การแข่งขันอวกาศกลายเป็นสนามหนึ่งของสงครามเย็น',
@@ -397,7 +397,7 @@
       links: ['apollo']
     },
     {
-      id: 'africa', countries: ['CM', 'TG', 'MG', 'CD', 'SO', 'BJ', 'NE', 'BF', 'CI', 'TD', 'CF', 'CG', 'GA', 'SN', 'ML', 'NG', 'MR'], y: 1960, label: 'ค.ศ. 1960',
+      id: 'africa', src: 'Year of Africa', countries: ['CM', 'TG', 'MG', 'CD', 'SO', 'BJ', 'NE', 'BF', 'CI', 'TD', 'CF', 'CG', 'GA', 'SN', 'ML', 'NG', 'MR'], y: 1960, label: 'ค.ศ. 1960',
       title: 'ปีแห่งแอฟริกา', region: 'afr', themes: ['pol'],
       summary: 'ประเทศในแอฟริกา 17 ประเทศได้รับเอกราชภายในปีเดียว',
       detail: 'ต่อจากกานาที่ได้เอกราชใน ค.ศ. 1957 แต่พรมแดนที่เจ้าอาณานิคมขีดไว้ตัดผ่านกลุ่มชาติพันธุ์ หลายประเทศจึงเผชิญรัฐประหารและสงครามกลางเมืองในทศวรรษต่อมา',
@@ -405,7 +405,7 @@
       links: ['india', 'mandela']
     },
     {
-      id: 'asean', countries: ['ID', 'MY', 'PH', 'SG', 'TH'], y: 1967, label: 'ค.ศ. 1967',
+      id: 'asean', src: 'ASEAN', countries: ['ID', 'MY', 'PH', 'SG', 'TH'], y: 1967, label: 'ค.ศ. 1967',
       title: 'ก่อตั้ง ASEAN', region: 'sea', themes: ['pol', 'eco'],
       summary: 'อินโดนีเซีย มาเลเซีย ฟิลิปปินส์ สิงคโปร์ และไทย ลงนามปฏิญญากรุงเทพฯ เมื่อ 8 สิงหาคม',
       detail: 'ลงนามที่วังสราญรมย์ กรุงเทพฯ ในช่วงสงครามเวียดนาม สมาชิกเพิ่มขึ้นเรื่อยมาจนครบทั้งภูมิภาค และติมอร์-เลสเตเข้าเป็นสมาชิกลำดับที่ 11 ใน ค.ศ. 2025',
@@ -413,7 +413,7 @@
       links: ['un', 'tomyum']
     },
     {
-      id: 'apollo', countries: ['US'], y: 1969, label: 'ค.ศ. 1969',
+      id: 'apollo', src: 'Apollo 11', countries: ['US'], y: 1969, label: 'ค.ศ. 1969',
       title: 'มนุษย์เหยียบดวงจันทร์', region: 'ame', themes: ['sci'],
       summary: 'ยาน Apollo 11 นำมนุษย์ลงเหยียบดวงจันทร์เป็นครั้งแรก เมื่อ 20 กรกฎาคม',
       detail: 'Neil Armstrong และ Buzz Aldrin เดินบนผิวดวงจันทร์ ขณะที่ Michael Collins โคจรรออยู่ มีผู้ชมการถ่ายทอดสดทั่วโลกราว 600 ล้านคน',
@@ -421,7 +421,7 @@
       links: ['sputnik']
     },
     {
-      id: 'berlin', countries: ['DE'], y: 1989, label: 'ค.ศ. 1989',
+      id: 'berlin', src: 'Fall of the Berlin Wall', countries: ['DE'], y: 1989, label: 'ค.ศ. 1989',
       title: 'กำแพง Berlin พังทลาย', region: 'eur', themes: ['pol'],
       summary: 'กำแพง Berlin ถูกเปิดเมื่อ 9 พฤศจิกายน สัญลักษณ์ของการสิ้นสุดสงครามเย็น',
       detail: 'เยอรมนีรวมประเทศใน ค.ศ. 1990 และสหภาพโซเวียตล่มสลายในเดือนธันวาคม 1991 เกิดประเทศใหม่ 15 ประเทศ',
@@ -429,7 +429,7 @@
       links: ['ww2', 'www']
     },
     {
-      id: 'www', countries: ['CH'], y: 1991, label: 'ค.ศ. 1989–1991', labelBE: 'พ.ศ. 2532–2534',
+      id: 'www', src: 'World Wide Web', countries: ['CH'], y: 1991, label: 'ค.ศ. 1989–1991', labelBE: 'พ.ศ. 2532–2534',
       title: 'กำเนิด World Wide Web', region: 'glb', themes: ['sci', 'eco'],
       summary: 'Tim Berners-Lee ที่ CERN เสนอระบบ World Wide Web และเปิดเว็บไซต์แรกสู่สาธารณะใน ค.ศ. 1991',
       detail: 'เว็บทำงานบนอินเทอร์เน็ตที่พัฒนามาตั้งแต่ ARPANET ในทศวรรษ 1960–70 และ CERN ประกาศให้ทุกคนใช้เทคโนโลยีเว็บได้ฟรีใน ค.ศ. 1993',
@@ -437,7 +437,7 @@
       links: ['gutenberg', 'smartphone', 'ai']
     },
     {
-      id: 'mandela', countries: ['ZA'], y: 1994, label: 'ค.ศ. 1994',
+      id: 'mandela', src: 'Nelson Mandela', countries: ['ZA'], y: 1994, label: 'ค.ศ. 1994',
       title: 'Mandela และการสิ้นสุด Apartheid', region: 'afr', themes: ['pol', 'soc'],
       summary: 'แอฟริกาใต้จัดการเลือกตั้งที่คนทุกเชื้อชาติมีสิทธิ์เป็นครั้งแรก Nelson Mandela ได้เป็นประธานาธิบดี',
       detail: 'Mandela ถูกจำคุก 27 ปีจากการต่อต้านระบบแบ่งแยกสีผิว หลังได้อำนาจเขาตั้งคณะกรรมการค้นหาความจริงและการปรองดอง',
@@ -445,7 +445,7 @@
       links: ['africa', 'india']
     },
     {
-      id: 'tomyum', countries: ['TH', 'ID', 'KR', 'MY'], y: 1997, label: 'ค.ศ. 1997',
+      id: 'tomyum', src: '1997 Asian financial crisis', countries: ['TH', 'ID', 'KR', 'MY'], y: 1997, label: 'ค.ศ. 1997',
       title: 'วิกฤตต้มยำกุ้ง', region: 'sea', themes: ['eco'],
       summary: 'ไทยประกาศลอยตัวค่าเงินบาทเมื่อ 2 กรกฎาคม จุดเริ่มต้นวิกฤตการเงินเอเชีย',
       detail: 'ค่าเงินบาทอ่อนลงจากราว 25 บาทเป็นกว่า 50 บาทต่อดอลลาร์ในช่วงต่ำสุด สถาบันการเงินหลายแห่งถูกปิด ไทยขอความช่วยเหลือจาก IMF และวิกฤตลามไปอินโดนีเซีย เกาหลีใต้ และมาเลเซีย',
@@ -453,7 +453,7 @@
       links: ['asean']
     },
     {
-      id: 'genome', countries: ['US', 'GB'], y: 2003, label: 'ค.ศ. 2003',
+      id: 'genome', src: 'Human Genome Project', countries: ['US', 'GB'], y: 2003, label: 'ค.ศ. 2003',
       title: 'ถอดรหัสจีโนมมนุษย์', region: 'glb', themes: ['sci'],
       summary: 'Human Genome Project ประกาศถอดรหัสพันธุกรรมมนุษย์ได้เกือบสมบูรณ์',
       detail: 'ใช้เวลา 13 ปีและงบราว 3,000 ล้านดอลลาร์ ส่วนที่ยังขาดถูกเติมเต็มใน ค.ศ. 2022 ปัจจุบันการถอดรหัสจีโนมของคนหนึ่งคนมีค่าใช้จ่ายเพียงหลักร้อยดอลลาร์',
@@ -461,7 +461,7 @@
       links: ['darwin', 'covid']
     },
     {
-      id: 'smartphone', countries: ['US'], y: 2007, label: 'ค.ศ. 2007',
+      id: 'smartphone', src: 'IPhone (1st generation)', countries: ['US'], y: 2007, label: 'ค.ศ. 2007',
       title: 'ยุคสมาร์ทโฟน', region: 'glb', themes: ['sci', 'soc'],
       summary: 'Apple เปิดตัว iPhone ทำให้สมาร์ทโฟนจอสัมผัสเข้าสู่กระแสหลัก',
       detail: 'โทรศัพท์ระบบ Android รุ่นแรกตามมาใน ค.ศ. 2008 ปัจจุบันมีผู้ใช้สมาร์ทโฟนทั่วโลกหลายพันล้านคน',
@@ -469,7 +469,7 @@
       links: ['www', 'ai']
     },
     {
-      id: 'covid', countries: [], y: 2020, label: 'ค.ศ. 2020',
+      id: 'covid', src: 'COVID-19 pandemic', countries: [], y: 2020, label: 'ค.ศ. 2020',
       title: 'การระบาดใหญ่ของ COVID-19', region: 'glb', themes: ['soc', 'sci', 'eco'],
       summary: 'องค์การอนามัยโลก (WHO) ประกาศให้ COVID-19 เป็นการระบาดใหญ่ทั่วโลก เมื่อ 11 มีนาคม',
       detail: 'วัคซีนชนิด mRNA ได้รับอนุมัติภายในราวหนึ่งปี เร็วที่สุดในประวัติศาสตร์ องค์การอนามัยโลก (WHO) ประมาณว่ามีผู้เสียชีวิตส่วนเกินราว 15 ล้านคนในช่วงปี 2020–2021',
@@ -477,7 +477,7 @@
       links: ['blackdeath', 'genome']
     },
     {
-      id: 'ai', countries: ['US'], y: 2022, label: 'ค.ศ. 2022',
+      id: 'ai', src: 'ChatGPT', countries: ['US'], y: 2022, label: 'ค.ศ. 2022',
       title: 'AI สร้างเนื้อหาเข้าสู่ชีวิตประจำวัน', region: 'glb', themes: ['sci', 'soc'],
       summary: 'OpenAI เปิดให้คนทั่วไปใช้ ChatGPT เมื่อ 30 พฤศจิกายน กระแส AI สร้างเนื้อหาแพร่ไปทั่วโลก',
       detail: 'มีผู้ใช้ถึง 100 ล้านคนภายในราวสองเดือน ตามมาด้วยโมเดลจากหลายบริษัททั้งในสหรัฐฯ จีน และยุโรป และกฎหมายกำกับ AI อย่าง EU AI Act',

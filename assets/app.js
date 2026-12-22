@@ -23,8 +23,26 @@
   const ERA_BY_ID = new Map(D.eras.map((x) => [x.id, x]));
   const REGION_IDS = Object.keys(D.regions).filter((r) => r !== 'glb');
   // สีประจำภูมิภาค แบบแอตลาส: ใช้เหมือนกันทั้งดัชนี หน้าประเทศ เส้นเวลา และแผนที่ ตัวอักษรขาวอ่านได้บนทุกสี (คอนทราสต์ 5.3 ขึ้นไป)
+  // ภาพและวิดีโอ (data/media.js): ใช้เฉพาะภาพที่สัญญาอนุญาตเปิดให้ใช้ซ้ำ ทุกภาพมีผู้สร้าง สัญญา และลิงก์ต้นทาง
+  const MEDIA = window.HISTORY_MEDIA || { files: [], lic: [], img: {}, vid: {}, yt: {}, ref: {} };
+  const COMMONS = 'https://upload.wikimedia.org/wikipedia/commons/';
+  const imgOf = (id) => { const f = MEDIA.files[MEDIA.img[id]]; return f ? { name: f[0], hash: f[1], w: f[2], h: f[3], by: f[4], lic: MEDIA.lic[f[5]] } : null; };
+  function imgURL(m, width) {
+    const n = encodeURIComponent(m.name.replace(/ /g, '_')), dir = m.hash[0] + '/' + m.hash + '/' + n;
+    if (m.w <= width && !/\.svg$/i.test(m.name)) return COMMONS + dir;
+    const ext = /\.svg$/i.test(m.name) ? '.png' : '';
+    return COMMONS + 'thumb/' + dir + '/' + width + 'px-' + (m.name.length > 160 ? 'thumbnail.jpg' : n) + ext;
+  }
+  const filePage = (m) => 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(m.name.replace(/ /g, '_'));
+  const wikiURL = (ref) => { const th = ref.startsWith('th:'); const t = th ? ref.slice(3) : ref; return 'https://' + (th ? 'th' : 'en') + '.wikipedia.org/wiki/' + encodeURIComponent(t.replace(/ /g, '_')); };
+  const refOf = (e) => e.src || MEDIA.ref[e.id] || '';
+  // ภาพย่อ: ถ้าโหลดไม่ได้ให้ซ่อน พื้นที่ยังเท่าเดิม
+  const thumb = (id, width, cls) => { const m = imgOf(id); return m ? `<img class="${cls}" src="${imgURL(m, width)}" alt="" loading="lazy" decoding="async" data-img>` : ''; };
+  document.addEventListener('error', (ev) => { if (ev.target.matches && ev.target.matches('img[data-img]')) ev.target.classList.add('is-off'); }, true);
+
   const TONES = { sea: '#00756b', eas: '#b8322a', sas: '#a85400', mde: '#7a3e8f', cas: '#7d6608', eur: '#2f4fa8', afr: '#4a7212', ame: '#a62d5c', oce: '#00719c', glb: '#2c3b91' };
   const STORY_TONES = { thai: TONES.sea, knowledge: TONES.eur, empires: TONES.eas, freedom: TONES.mde, connected: TONES.oce };
+  const STORY_IMG = { thai: 'ayutthaya', knowledge: 'gutenberg', empires: 'constantinople', freedom: 'french', connected: 'zhenghe' };
   const tone = (c) => `style="--tone:${c}"`;
   const STORE_KEY = 'lamdabkan:v1';
   const MOBILE = window.matchMedia('(max-width: 899px)');
@@ -343,7 +361,7 @@
     const last = state.last;
     const stories = D.journeys.map((j) => {
       const ev = j.ids.map((id) => BY_ID.get(id)).filter(Boolean);
-      return `<li><a class="story" ${tone(STORY_TONES[j.id] || TONES.glb)} href="#j=${j.id}" data-action="journey" data-id="${j.id}"><b>${esc(j.name)}</b><span>${esc(j.desc)}</span>${stripOf(ev.map((e) => e.y), 'on-tone')}<small>${ev.length} เหตุการณ์</small></a></li>`;
+      return `<li><a class="story" ${tone(STORY_TONES[j.id] || TONES.glb)} href="#j=${j.id}" data-action="journey" data-id="${j.id}">${thumb(STORY_IMG[j.id] || j.ids[0], 500, 'story-img')}<b>${esc(j.name)}</b><span>${esc(j.desc)}</span>${stripOf(ev.map((e) => e.y), 'on-tone')}<small>${ev.length} เหตุการณ์</small></a></li>`;
     }).join('');
     let html = `<header class="intro"><h1>อยากอ่านประวัติศาสตร์เรื่องไหน</h1>
       <p class="intro-sub">เริ่มจากเรื่องเล่าสั้น ๆ หรือเลือกจาก ${COUNTRIES.length} ประเทศด้านล่าง</p></header>
@@ -356,7 +374,7 @@
         <ul>${cs.map((c) => `<li><a class="ct-row ct-grid" href="#j=c:${c.code}" data-action="country" data-id="${c.code}">
           <span class="ct-name">${esc(c.th)}<small>${esc(c.en)}</small></span><span class="ct-cap">${esc(c.cap ? c.cap[0] : '')}</span>${stripOf(yearsOf(c.code))}<span class="ct-n">${num(totalOf(c.code))}</span></a></li>`).join('')}</ul></section>`;
     });
-    el.list.innerHTML = html;
+    el.list.innerHTML = html + '<footer class="foot"><a href="credits.html">เครดิตและสัญญาอนุญาตของภาพทั้งหมด</a></footer>';
   }
 
   /* ---------- render: เส้นเวลา ---------- */
@@ -465,7 +483,7 @@
       ${yearCell(e)}<span class="ev-rail" aria-hidden="true"></span>
       <span class="ev-title">${esc(e.title)}</span>
       <span class="ev-sum">${esc(e.summary)}</span>
-      <span class="ev-meta">${metaParts(e).map((x) => `<span>${esc(x)}</span>`).join('')}</span></button>${markBtn(e, state.mine.includes(e.id))}</li>`;
+      <span class="ev-meta">${metaParts(e).map((x) => `<span>${esc(x)}</span>`).join('')}</span>${thumb(e.id, 250, 'ev-img')}</button>${markBtn(e, state.mine.includes(e.id))}</li>`;
   }
 
   function renderList(items, groups) {
@@ -1180,6 +1198,23 @@
     return rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   }
 
+  // ภาพประกอบพร้อมเครดิต ถ้าไม่มีภาพที่เปิดให้ใช้ซ้ำ ให้ลิงก์ไปดูที่ต้นทางแทน
+  function figureHTML(e) {
+    const m = imgOf(e.id);
+    if (!m) return refOf(e) ? `<p class="d-noimg">เรื่องนี้ยังไม่มีภาพที่เปิดให้ใช้ซ้ำ <a class="d-link" href="${wikiURL(refOf(e))}" target="_blank" rel="noopener">ดูภาพที่ต้นทางบน Wikipedia</a></p>` : '';
+    const r = m.w / m.h;
+    return `<figure class="d-fig"><a href="${filePage(m)}" target="_blank" rel="noopener" title="ดูภาพเต็มที่ Wikimedia Commons"><img class="${r > 1.15 && r < 2.3 && !/\.(svg|gif)$/i.test(m.name) ? 'fit' : ''}" src="${imgURL(m, 960)}" alt="ภาพประกอบ ${esc(e.title)}" decoding="async" data-img></a>
+      <figcaption>ภาพ: ${esc(m.by)}, ${m.lic[1] ? `<a href="${esc(m.lic[1])}" target="_blank" rel="noopener license">${esc(m.lic[0])}</a>` : esc(m.lic[0])}, <a href="${filePage(m)}" target="_blank" rel="noopener">Wikimedia Commons</a></figcaption></figure>`;
+  }
+  // วิดีโอเล่นผ่านตัวเล่นของ YouTube จากช่องเจ้าของคลิป และโหลดเมื่อกดเท่านั้น
+  function videoHTML(e) {
+    const vids = (MEDIA.vid[e.id] || []).filter((v) => MEDIA.yt[v]);
+    const name = refOf(e).replace(/^th:/, '') || e.title;
+    const q = 'https://www.youtube.com/results?search_query=' + encodeURIComponent((/[ก-๙]/.test(e.title) && e.countries[0] === 'TH' ? e.title.replace(/[“”"]/g, '') : name) + (e.countries[0] === 'TH' ? ' ประวัติศาสตร์' : ' history documentary'));
+    return `<section class="d-sec"><h3>ดูวิดีโอ</h3>${vids.map((v) => `<div class="vid"><button type="button" class="vid-play" data-action="play-video" data-id="${v}">${icon.play}<span><b>${esc(MEDIA.yt[v][0])}</b><small>${esc(MEDIA.yt[v][1])} บน YouTube${MEDIA.yt[v][2] ? ', ' + MEDIA.yt[v][2] : ''}</small></span></button></div>`).join('')}
+      <a class="d-link vid-more" href="${q}" target="_blank" rel="noopener">${vids.length ? 'ค้นหาวิดีโอเรื่องนี้เพิ่มบน YouTube' : 'ค้นหาวิดีโอเรื่องนี้บน YouTube'}</a></section>`;
+  }
+
   function renderDetail(items) {
     const e = BY_ID.get(state.sel);
     if (!e) { el.detail.innerHTML = ''; return; }
@@ -1200,16 +1235,18 @@
         <p class="d-kicker">${esc(placeText(e))}<span>${esc(era)}</span></p>
         <h2 class="d-title">${esc(e.title)}</h2>
         <p class="d-year"><b>${esc(primaryYear(e))}</b><span>${esc(secondaryYear(e))}</span></p>
+        ${figureHTML(e)}
         <p class="d-lead">${esc(e.summary)}</p>
         ${e.detail ? `<section class="d-sec"><h3>เกิดอะไรขึ้น</h3><p>${esc(e.detail)}</p></section>` : ''}
         ${e.why ? `<section class="d-sec"><h3>ทำไมถึงสำคัญ</h3><p>${esc(e.why)}</p></section>` : ''}
+        ${videoHTML(e)}
         ${next ? `<button type="button" class="d-next" data-action="goto" data-id="${next.id}"><small>เรื่องถัดไป</small><b>${esc(next.title)}</b>${icon.right}</button>` : ''}
         ${relSections(e).filter(([, list]) => list.length).map(([h, list]) => `<section class="d-sec"><h3>${h}</h3><ul class="rel">${list.map((r) => `<li><button type="button" data-action="goto" data-id="${r.id}"><span class="rel-t">${esc(r.title)}</span><span class="rel-y">${esc(primaryYear(r))}</span></button></li>`).join('')}</ul></section>`).join('')}
         <section class="d-sec"><h3>ข้อมูลประกอบ</h3><dl class="d-facts">
           ${places ? `<div><dt>ประเทศ</dt><dd>${places}</dd></div>` : ''}
           <div><dt>หัวข้อ</dt><dd>${e.themes.map((t) => D.themes[t]).join(', ')}</dd></div>
           ${factsHTML(e)}
-          ${e.src ? `<div><dt>อ่านเพิ่มเติม</dt><dd><a class="d-link" href="https://en.wikipedia.org/wiki/${encodeURIComponent(e.src.replace(/ /g, '_'))}" target="_blank" rel="noopener">${esc(e.src)} (Wikipedia)</a></dd></div>` : ''}
+          ${refOf(e) ? `<div><dt>อ่านเพิ่มเติม</dt><dd><a class="d-link" href="${wikiURL(refOf(e))}" target="_blank" rel="noopener">${esc(refOf(e).replace(/^th:/, ''))} (Wikipedia)</a></dd></div>` : ''}
         </dl></section>
         ${e.kind ? '<p class="d-src">ข้อมูลอ้างอิงจาก Wikipedia และ Wikidata ภายใต้สัญญาอนุญาต CC BY-SA 4.0</p>' : ''}
       </div>
@@ -1424,8 +1461,11 @@
     stopPlay();
     loadFull(neededFull(), () => {
       readHash();
+      // ลิงก์ที่วางลงในแท็บเดิมไม่มี state: ถ้าชี้ไปที่เรื่องใดให้เปิดเรื่องนั้นเลย
+      const direct = !history.state && state.sel && MOBILE.matches;
       document.body.classList.toggle('detail-open', open && MOBILE.matches);
-      render({ scroll: y });
+      render({ scroll: y, reveal: !!direct });
+      if (direct) openDetail();
     });
   });
 
@@ -1621,6 +1661,9 @@
       case 'adopt': go(() => { state.mine.push(...state.shared); commitMine(); state.shared = []; toList('mine'); }); break;
       case 'share': share(); break;
       case 'close-detail': closeDetail(); break;
+      case 'play-video':
+        t.parentNode.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0" title="${esc(MEDIA.yt[id][0])}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+        break;
       case 'map-layer': setLayer(id); break;
       case 'map-full': toggleFull(); break;
       case 'map-3d': toggle3d(); break;

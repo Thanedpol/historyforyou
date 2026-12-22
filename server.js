@@ -33,7 +33,7 @@ for (const f of fs.readdirSync(path.join(__dirname, 'data', 'full')).filter((n) 
 
 const ROOT = __dirname;
 const PORT = Number(process.env.PORT) || 3000;
-const PUBLIC = new Set(['index.html', 'assets', 'data']);
+const PUBLIC = new Set(['index.html', 'credits.html', 'assets', 'data']);
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
